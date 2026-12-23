@@ -64,7 +64,11 @@ export function updateObject(
     for (const [key, value] of Object.entries(withoutUndefined(fields))) {
       if (object.get(key) !== value) object.set(key, value);
     }
-    if (text !== undefined) applyTextChange(object.get('text') as Y.Text, text);
+    if (text === undefined) return;
+    const target = object.get('text');
+    if (target instanceof Y.Text) applyTextChange(target, text);
+    // Only a faulty client stores anything else. Repair it instead of failing on every edit.
+    else object.set('text', new Y.Text(text));
   }, origin);
   return true;
 }
@@ -73,6 +77,22 @@ export function deleteObjects(doc: Y.Doc, ids: Iterable<string>, origin?: unknow
   const objects = getObjects(doc);
   doc.transact(() => {
     for (const id of ids) objects.delete(id);
+  }, origin);
+}
+
+/**
+ * Turns the board into exactly `wanted`, as one ordinary edit. Objects that stay are updated in
+ * place and never recreated, so edits made elsewhere at the same time still merge with them.
+ */
+export function replaceObjects(doc: Y.Doc, wanted: BoardObject[], origin?: unknown): void {
+  const wantedIds = new Set(wanted.map((object) => object.id));
+  const unwanted = [...getObjects(doc).keys()].filter((id) => !wantedIds.has(id));
+  doc.transact(() => {
+    deleteObjects(doc, unwanted, origin);
+    for (const { id, type, ...fields } of wanted) {
+      const exists = updateObject(doc, id, fields, origin);
+      if (!exists) createObject(doc, { id, type, ...fields }, origin);
+    }
   }, origin);
 }
 

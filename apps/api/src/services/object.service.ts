@@ -32,7 +32,10 @@ export function createObjectService(urls: string[], secret: string) {
       throw new HttpError(503, 'The realtime server is not reachable, please try again');
     }
     if (response.ok) return (await response.json()) as T;
-    if (response.status === 404) throw new HttpError(404, 'Object not found');
+    if (response.status === 404) {
+      const { error } = (await response.json()) as { error: string };
+      throw new HttpError(404, error);
+    }
     throw new HttpError(503, 'The realtime server could not save this change, please try again');
   }
 
@@ -44,5 +47,7 @@ export function createObjectService(urls: string[], secret: string) {
       call<BoardObject>('PATCH', boardId, `/objects/${encodeURIComponent(objectId)}`, patch),
     deleteObject: (boardId: string, objectId: string) =>
       call<{ id: string }>('DELETE', boardId, `/objects/${encodeURIComponent(objectId)}`),
+    restoreVersion: (boardId: string, versionId: string, userId: string) =>
+      call<{ restored: string }>('POST', boardId, `/versions/${versionId}/restore`, { userId }),
   };
 }

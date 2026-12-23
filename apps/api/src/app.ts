@@ -11,11 +11,12 @@ import type { Redis } from 'ioredis';
 import { authController } from './controllers/auth.controller';
 import { boardController } from './controllers/board.controller';
 import { evalController } from './controllers/eval.controller';
-import { registerErrorHandler } from './middlewares/error-handler.middleware';
 import { objectController } from './controllers/object.controller';
-import type { ObjectService } from './services/object.service';
 import { sharingController } from './controllers/sharing.controller';
+import { versionController } from './controllers/version.controller';
 import { workspaceController } from './controllers/workspace.controller';
+import { registerErrorHandler } from './middlewares/error-handler.middleware';
+import type { ObjectService } from './services/object.service';
 
 export type AppDependencies = {
   db: Database;
@@ -46,6 +47,7 @@ export async function buildApp(deps: AppDependencies) {
   boardController(app, deps);
   sharingController(app, deps);
   objectController(app, deps);
+  versionController(app, deps);
   if (deps.evalHooks) evalController(app, deps);
 
   return app;

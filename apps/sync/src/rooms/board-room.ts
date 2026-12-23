@@ -1,6 +1,13 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { readObjects } from '@mirro/board-model';
 import type { Role } from '@mirro/contracts';
-import { appendBoardUpdate, compactBoardContent, loadBoardContent, type Database } from '@mirro/db';
+import {
+  appendBoardUpdate,
+  compactBoardContent,
+  insertAutomaticVersion,
+  loadBoardContent,
+  type Database,
+} from '@mirro/db';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   applyAwarenessUpdate,
@@ -11,6 +18,7 @@ import {
 import * as Y from 'yjs';
 import { BusMessage, type BusHandler, type RedisBus } from './redis-bus';
 import { UpdateWriter } from './update-writer';
+import { VersionTimer } from './version-timer';
 
 /** Where a change came from. Changes that are already stored must not be stored again. */
 const FROM_STORAGE = Symbol('storage');
@@ -39,6 +47,7 @@ export class BoardRoom {
   readonly members = new Set<RoomMember>();
 
   private readonly writer = new UpdateWriter((update) => this.save(update));
+  private readonly versionTimer = new VersionTimer(() => this.saveAutomaticVersion());
   private readonly handleBusMessage: BusHandler = (kind, payload) =>
     this.receiveFromBus(kind, payload);
   private savesSinceCompaction = 0;
@@ -66,8 +75,13 @@ export class BoardRoom {
     const room = new BoardRoom(boardId, db, bus, log, onSaveFailed);
     // Subscribe before loading. Other servers publish only after saving, so every update either
     // is in what we load or arrives on the bus. Receiving one twice is harmless in Yjs.
-    await bus.subscribe(boardId, room.handleBusMessage);
-    await room.catchUp();
+    try {
+      await bus.subscribe(boardId, room.handleBusMessage);
+      await room.catchUp();
+    } catch (error) {
+      room.abandon();
+      throw error;
+    }
     bus.publish(boardId, BusMessage.AwarenessRequest);
     return room;
   }
@@ -99,10 +113,11 @@ export class BoardRoom {
     await this.bus.unsubscribe(this.boardId, this.handleBusMessage);
     await this.writer.flush();
     if (this.savesSinceCompaction > 0) await this.compact();
+    await this.versionTimer.saveIfChanged();
     this.destroy();
   }
 
-  /** Gives up without saving. Only for when saving itself is broken. */
+  /** Gives up without saving, for when loading or saving is broken. */
   abandon(): void {
     for (const member of this.members) member.disconnect();
     this.bus
@@ -112,6 +127,7 @@ export class BoardRoom {
   }
 
   private destroy(): void {
+    this.versionTimer.cancel();
     this.awareness.destroy();
     this.doc.destroy();
   }
@@ -164,7 +180,17 @@ export class BoardRoom {
       }
     }
     this.bus.publish(this.boardId, BusMessage.Update, update);
+    this.versionTimer.noteChange();
     if (++this.savesSinceCompaction >= COMPACT_AFTER_SAVES) void this.compact();
+  }
+
+  private async saveAutomaticVersion(): Promise<void> {
+    try {
+      await insertAutomaticVersion(this.db, this.boardId, readObjects(this.doc));
+    } catch (error) {
+      // The board itself is safe; only this point in its history is missing.
+      this.log.error({ error, boardId: this.boardId }, 'Could not save a version');
+    }
   }
 
   private async compact(): Promise<void> {

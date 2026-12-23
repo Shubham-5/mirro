@@ -24,13 +24,13 @@ export function zoomAt(camera: Camera, screen: Point, factor: number): Camera {
   return { zoom, x: anchor.x - screen.x / zoom, y: anchor.y - screen.y / zoom };
 }
 
-export function fitTo(content: Rect, width: number, height: number): Camera {
+export function fitTo(content: Rect, width: number, height: number, margin = FIT_MARGIN): Camera {
   const zoom = Math.max(
     MIN_ZOOM,
     Math.min(
       1,
-      (width - 2 * FIT_MARGIN) / Math.max(content.w, 1),
-      (height - 2 * FIT_MARGIN) / Math.max(content.h, 1),
+      (width - 2 * margin) / Math.max(content.w, 1),
+      (height - 2 * margin) / Math.max(content.h, 1),
     ),
   );
   return {

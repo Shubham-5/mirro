@@ -1,10 +1,12 @@
 import { can } from '@mirro/contracts';
+import { History } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { ShareBoard } from '@/features/ShareBoard';
 import { useBoardUi } from '../../hooks/useBoard';
+import { VersionHistory } from '../VersionHistory';
 import { BoardTitle } from './components/BoardTitle';
 import { People } from './components/People';
 import { STATUS_TEXT } from './constants';
@@ -13,6 +15,7 @@ export function TopBar({ boardId }: { boardId: string }) {
   const status = useBoardUi((ui) => ui.status);
   const role = useBoardUi((ui) => ui.role);
   const [sharing, setSharing] = useState(false);
+  const [showingHistory, setShowingHistory] = useState(false);
 
   return (
     <header className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3 *:pointer-events-auto">
@@ -32,8 +35,24 @@ export function TopBar({ boardId }: { boardId: string }) {
       <div className="flex shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 shadow-sm">
         <People />
         {role && !can(role, 'board:edit') && <span className="text-sm text-muted">{role}</span>}
+        <button
+          type="button"
+          aria-label="Version history"
+          title="Version history"
+          onClick={() => setShowingHistory(true)}
+          className="rounded-md p-2 hover:bg-paper"
+        >
+          <History size={18} aria-hidden />
+        </button>
         {can(role, 'board:manage') && <Button onClick={() => setSharing(true)}>Share</Button>}
       </div>
+      {showingHistory && (
+        <VersionHistory
+          boardId={boardId}
+          editable={can(role, 'board:edit')}
+          onClose={() => setShowingHistory(false)}
+        />
+      )}
       {sharing && <ShareBoard boardId={boardId} onClose={() => setSharing(false)} />}
     </header>
   );

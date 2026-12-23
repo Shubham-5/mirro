@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { createObject, deleteObjects, readObjects, updateObject } from '../src';
+import {
+  createObject,
+  deleteObjects,
+  getObjects,
+  readObjects,
+  replaceObjects,
+  updateObject,
+} from '../src';
 
 /** Two people with the same board, editing without seeing each other until `merge`. */
 function twoPeople() {
@@ -64,6 +71,27 @@ describe('board objects', () => {
     merge();
     expect(readObjects(anna)).toEqual([]);
     expect(readObjects(ben)).toEqual([]);
+  });
+
+  it.each([
+    ['sharing the first half', 'ok 😀 x', 'ok 😁 x'],
+    ['sharing the second half', '\u{1F600}', '\u{1FA00}'],
+    ['next to each other', '😀😀', '😀'],
+  ])('keeps emoji whole when changing text: %s', (_case, before, after) => {
+    const doc = new Y.Doc();
+    const id = createObject(doc, { type: 'sticky', text: before });
+    updateObject(doc, id, { text: after });
+    expect(readObjects(doc)[0]!.text).toBe(after);
+  });
+
+  it('replaces the whole board, repairing text a faulty client stored', () => {
+    const doc = new Y.Doc();
+    const id = createObject(doc, { type: 'sticky', text: 'original' });
+    const wanted = readObjects(doc);
+    getObjects(doc).get(id)!.set('text', 'not a Y.Text');
+    createObject(doc, { type: 'rect' });
+    replaceObjects(doc, wanted);
+    expect(readObjects(doc)).toEqual(wanted);
   });
 
   it('reports an update to a missing object', () => {

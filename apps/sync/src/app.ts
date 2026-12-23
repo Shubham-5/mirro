@@ -4,6 +4,8 @@ import Fastify from 'fastify';
 import type { Redis } from 'ioredis';
 import { attachWebSockets } from './connections/websocket-server';
 import { objectController } from './controllers/object.controller';
+import { versionController } from './controllers/version.controller';
+import { requireInternalSecret } from './middlewares/require-internal-secret.middleware';
 import { RedisBus } from './rooms/redis-bus';
 import { RoomRegistry } from './rooms/room-registry';
 
@@ -24,7 +26,14 @@ export async function buildSyncServer(deps: SyncDependencies) {
   bus.onReconnected(() => rooms.catchUpAll());
 
   app.get('/health', async () => ({ status: 'ok' }));
-  objectController(app, rooms, deps.internalSecret);
+  app.register(
+    async (internal) => {
+      internal.addHook('onRequest', requireInternalSecret(deps.internalSecret));
+      objectController(internal, rooms);
+      versionController(internal, deps.db, rooms);
+    },
+    { prefix: '/internal/boards/:boardId' },
+  );
   const sockets = attachWebSockets(app.server, deps, rooms, app.log);
 
   return {
