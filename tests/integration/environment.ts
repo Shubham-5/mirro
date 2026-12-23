@@ -1,0 +1,121 @@
+import type { AddressInfo } from 'node:net';
+import { readObjects } from '@mirro/board-model';
+import type { Role } from '@mirro/contracts';
+import { createDatabase } from '@mirro/db';
+import { createTokenService } from '@mirro/server-kit';
+import { Redis } from 'ioredis';
+import { Awareness } from 'y-protocols/awareness';
+import * as Y from 'yjs';
+import { buildApp } from '../../apps/api/src/app';
+import { createObjectService } from '../../apps/api/src/services/object.service';
+import { buildSyncServer } from '../../apps/sync/src/app';
+import { BoardConnection } from '../../apps/web/src/features/Board/session/boardConnection';
+import type { ConnectionStatus } from '../../apps/web/src/features/Board/types';
+
+const SECRET = 'integration-test-secret-0123456789abcdef';
+const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://mirro:mirro@localhost:5433/mirro';
+const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6380';
+
+/** The real API and two real sync servers, sharing one Postgres and one Redis. */
+export async function startEnvironment() {
+  const tokens = createTokenService(SECRET);
+  const startSync = async () => {
+    const db = createDatabase(DATABASE_URL);
+    const redis = new Redis(REDIS_URL);
+    const server = await buildSyncServer({ db, redis, tokens, internalSecret: SECRET });
+    await server.app.listen({ port: 0, host: '127.0.0.1' });
+    const { port } = server.app.server.address() as AddressInfo;
+    const stop = async () => {
+      await server.close();
+      await Promise.all([db.close(), redis.quit()]);
+    };
+    return { port, stop };
+  };
+
+  const syncServers = await Promise.all([startSync(), startSync()]);
+  const db = createDatabase(DATABASE_URL);
+  const redis = new Redis(REDIS_URL);
+  const api = await buildApp({
+    db,
+    redis,
+    tokens,
+    objects: createObjectService(
+      syncServers.map(({ port }) => `http://127.0.0.1:${port}`),
+      SECRET,
+    ),
+    evalHooks: true,
+  });
+
+  return {
+    api,
+    db,
+    startSync,
+    syncServers,
+    async stop() {
+      await api.close();
+      await Promise.all(syncServers.map((server) => server.stop()));
+      await Promise.all([db.close(), redis.quit()]);
+    },
+  };
+}
+
+export type Environment = Awaited<ReturnType<typeof startEnvironment>>;
+
+export type Session = { boardId: string; tokens: Record<Role, string> };
+
+export async function createSession({ api }: Environment): Promise<Session> {
+  const body = (await api.inject({ method: 'POST', url: '/api/eval/session' })).json();
+  return {
+    boardId: body.board_id,
+    tokens: {
+      owner: body.owner_token,
+      editor: body.editor_token,
+      commenter: body.commenter_token,
+      viewer: body.viewer_token,
+    },
+  };
+}
+
+export async function request(
+  { api }: Environment,
+  token: string,
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  url: string,
+  payload?: object,
+) {
+  const response = await api.inject({
+    method,
+    url,
+    headers: { authorization: `Bearer ${token}` },
+    ...(payload ? { payload } : {}),
+  });
+  return { status: response.statusCode, body: response.body ? response.json() : null };
+}
+
+/** What a browser tab holds, without the drawing. */
+export function openTab(port: number, boardId: string, token: string, doc = new Y.Doc()) {
+  const awareness = new Awareness(doc);
+  awareness.setLocalState(null);
+  const tab = {
+    doc,
+    awareness,
+    status: 'connecting' as ConnectionStatus,
+    role: null as Role | null,
+    synced: false,
+    objects: () => readObjects(doc),
+    close: () => {
+      connection.destroy();
+      awareness.destroy();
+    },
+  };
+  const connection = new BoardConnection({
+    url: `ws://127.0.0.1:${port}/sync/${boardId}`,
+    token,
+    doc,
+    awareness,
+    onStatus: (status) => (tab.status = status),
+    onRole: (role) => (tab.role = role),
+    onSynced: () => (tab.synced = true),
+  });
+  return tab;
+}

@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #1c2430;
+  --color-muted: #5b6675;
+  --color-line: #dfe3e8;
+  --color-paper: #f6f7f5;
+  --color-note: #ffd23f;
+  --color-accent: #2f6fed;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
+
+button {
+  @apply cursor-pointer disabled:cursor-default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
