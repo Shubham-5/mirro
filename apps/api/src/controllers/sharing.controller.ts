@@ -51,7 +51,7 @@ export function sharingController(app: App, deps: AppDependencies) {
 
   app.get(
     '/api/boards/:boardId/members',
-    { preValidation: requireBoard(deps, 'board:view'), schema: { params: boardParams } },
+    { preValidation: ownerOnly, schema: { params: boardParams } },
     async (request) => ({ members: await listMembers(deps, request.params.boardId) }),
   );
 

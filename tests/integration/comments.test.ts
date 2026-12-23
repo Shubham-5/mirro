@@ -81,6 +81,9 @@ it('marks only your own notifications as read', async () => {
 it('enforces roles', async () => {
   const board = await setUp();
   const { tokens, url } = board;
+  // Email addresses are for owners only.
+  expect((await request(env, tokens.editor, 'GET', `${url}/members`)).status).toBe(403);
+  expect((await request(env, tokens.owner, 'GET', `${url}/members`)).status).toBe(200);
   expect((await board.comment('viewer', 'No')).status).toBe(403);
   const { body: byEditor } = await board.comment('editor', 'Mine');
   const { body: byCommenter } = await board.comment('commenter', 'Also mine');

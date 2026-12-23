@@ -6,6 +6,8 @@ export const BoardEvent = {
   AccessChanged: 'mirro:access-changed',
   /** Comments were added, resolved or deleted, so open browsers should load them again. */
   CommentsChanged: 'mirro:comments-changed',
+  /** An AI job was started, made progress or was undone. */
+  AiJobsChanged: 'mirro:ai-jobs-changed',
 } as const;
 export type BoardEvent = (typeof BoardEvent)[keyof typeof BoardEvent];
 

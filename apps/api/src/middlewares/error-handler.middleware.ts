@@ -1,5 +1,5 @@
+import { HttpError } from '@mirro/server-kit';
 import type { FastifyError, FastifyInstance } from 'fastify';
-import { HttpError } from '../errors/http-error';
 
 /** The one place where errors become responses. Services simply throw. */
 export function registerErrorHandler(app: Pick<FastifyInstance, 'setErrorHandler'>) {

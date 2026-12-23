@@ -1,4 +1,4 @@
-import { can, CloseCode, MessageType, type Role } from '@mirro/contracts';
+import { can, CloseCode, MessageType, type NewsMessage, type Role } from '@mirro/contracts';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import type { RawData, WebSocket } from 'ws';
@@ -59,8 +59,8 @@ export class ClientConnection implements RoomMember {
     this.send(MessageType.Awareness, (encoder) => encoding.writeVarUint8Array(encoder, update));
   }
 
-  sendCommentsChanged(): void {
-    this.send(MessageType.CommentsChanged, () => {});
+  sendNews(news: NewsMessage): void {
+    this.send(news, () => {});
   }
 
   setRole(role: Role | null): void {

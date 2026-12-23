@@ -1,9 +1,9 @@
+import type { Point, Rect } from '@mirro/board-model';
 import type { ObjectType, Role, UserProfile } from '@mirro/contracts';
 
 export type BoardProps = { boardId: string; user: UserProfile };
 
-export type Point = { x: number; y: number };
-export type Rect = { x: number; y: number; w: number; h: number };
+export type { Point, Rect };
 export type Segment = { start: Point; end: Point };
 
 /** `x` and `y` are the board position shown in the top-left corner of the screen. */
@@ -24,6 +24,10 @@ export type BoardUi = {
   commentingOn: string | null;
   /** Raised each time comments should be loaded again. */
   commentsVersion: number;
+  aiOpen: boolean;
+  aiJobsVersion: number;
+  /** An AI result that is newer than this tab's own edits, so Ctrl+Z means that one. */
+  aiUndoId: string | null;
   /** Shapes that exist only while dragging. */
   marquee: Rect | null;
   draftConnector: Segment | null;

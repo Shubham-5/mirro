@@ -1,18 +1,19 @@
 import { can } from '@mirro/contracts';
-import { History } from 'lucide-react';
+import { History, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { Notifications } from '@/features/Notifications';
 import { ShareBoard } from '@/features/ShareBoard';
-import { useBoardUi } from '../../hooks/useBoard';
+import { useBoard, useBoardUi } from '../../hooks/useBoard';
 import { VersionHistory } from '../VersionHistory';
 import { BoardTitle } from './components/BoardTitle';
 import { People } from './components/People';
 import { STATUS_TEXT } from './constants';
 
 export function TopBar({ boardId }: { boardId: string }) {
+  const session = useBoard();
   const status = useBoardUi((ui) => ui.status);
   const role = useBoardUi((ui) => ui.role);
   const commentsVersion = useBoardUi((ui) => ui.commentsVersion);
@@ -37,6 +38,17 @@ export function TopBar({ boardId }: { boardId: string }) {
       <div className="flex shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 shadow-sm">
         <People />
         {role && !can(role, 'board:edit') && <span className="text-sm text-muted">{role}</span>}
+        {can(role, 'board:edit') && (
+          <button
+            type="button"
+            aria-label="AI assistant"
+            title="AI assistant"
+            onClick={() => session.openAi()}
+            className="rounded-md p-2 hover:bg-paper"
+          >
+            <Sparkles size={18} aria-hidden />
+          </button>
+        )}
         <Notifications refreshKey={commentsVersion} />
         <button
           type="button"

@@ -1,6 +1,7 @@
 import { createObject, deleteObjects, getObjects, updateObject } from '@mirro/board-model';
 import {
   can,
+  type BoardObject,
   type CreateObjectInput,
   type PatchObjectInput,
   type Role,
@@ -9,12 +10,13 @@ import {
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { undoAiJob } from '@/endpoints/aiJobs';
 import { BoardConnection } from './boardConnection';
 import { createBoardUi } from './boardStore';
 import { UNDO_GROUP_MS } from './constants';
-import { fitTo } from '../utils/camera';
+import { fitTo, toBoard } from '../utils/camera';
 import { unionOf } from '../utils/geometry';
-import type { Rect } from '../types';
+import type { Point } from '../types';
 import { Presence } from './presence';
 import { Scene } from './scene';
 
@@ -30,6 +32,7 @@ export class BoardSession {
   readonly ui: ReturnType<typeof createBoardUi>;
   readonly presence: Presence;
 
+  private readonly boardId: string;
   private readonly awareness = new Awareness(this.doc);
   private readonly storage: IndexeddbPersistence;
   private readonly connection: BoardConnection;
@@ -39,6 +42,7 @@ export class BoardSession {
   });
 
   constructor({ boardId, user, token }: SessionOptions) {
+    this.boardId = boardId;
     // Remembered so that someone who opens the board offline can still edit it.
     const roleKey = `mirro:role:${user.id}:${boardId}`;
     this.ui = createBoardUi(localStorage.getItem(roleKey) as Role | null);
@@ -61,10 +65,12 @@ export class BoardSession {
       },
       onSynced: () => {
         this.showContent();
-        // Comments may have changed while we were away.
+        // These may have changed while we were away.
         this.reloadComments();
+        this.reloadAiJobs();
       },
       onCommentsChanged: () => this.reloadComments(),
+      onAiJobsChanged: () => this.reloadAiJobs(),
     });
 
     const updateUndoState = () =>
@@ -73,6 +79,8 @@ export class BoardSession {
         canRedo: this.undoManager.canRedo(),
       });
     this.undoManager.on('stack-item-added', updateUndoState);
+    this.undoManager.on('stack-item-added', this.forgetAiUndo);
+    this.undoManager.on('stack-item-updated', this.forgetAiUndo);
     this.undoManager.on('stack-item-popped', updateUndoState);
     this.scene.subscribe(this.forgetDeletedObjects);
     window.addEventListener('online', this.handleOnline);
@@ -101,7 +109,14 @@ export class BoardSession {
   }
 
   undo(): void {
-    this.undoManager.undo();
+    const { aiUndoId } = this.ui.getState();
+    if (!aiUndoId) {
+      this.undoManager.undo();
+      return;
+    }
+    this.forgetAiUndo();
+    // The AI panel shows the new state, or still offers the undo when this failed.
+    undoAiJob(this.boardId, aiUndoId).catch(() => this.reloadAiJobs());
   }
 
   redo(): void {
@@ -123,7 +138,11 @@ export class BoardSession {
   }
 
   openComments(objectId: string): void {
-    this.ui.setState({ commentingOn: objectId, selection: new Set([objectId]) });
+    this.ui.setState({
+      commentingOn: objectId,
+      selection: new Set([objectId]),
+      aiOpen: false,
+    });
   }
 
   closeComments(): void {
@@ -134,15 +153,40 @@ export class BoardSession {
     this.ui.setState(({ commentsVersion }) => ({ commentsVersion: commentsVersion + 1 }));
   }
 
-  /** Moves the view so that one object is in the middle. */
-  showObject(id: string): void {
-    const object = this.scene.get(id);
-    if (object) this.zoomTo(this.scene.boundsFor(object));
+  openAi(): void {
+    this.ui.setState({ aiOpen: true, commentingOn: null });
+  }
+
+  closeAi(): void {
+    this.ui.setState({ aiOpen: false });
+  }
+
+  reloadAiJobs(): void {
+    this.ui.setState(({ aiJobsVersion }) => ({ aiJobsVersion: aiJobsVersion + 1 }));
+  }
+
+  /**
+   * Makes the next undo take back the AI result that just finished, unless another edit comes
+   * first. `undoable` are all results that can still be undone: others may have been quicker.
+   */
+  updateAiUndo(undoable: string[], justFinished?: string): void {
+    const { aiUndoId } = this.ui.getState();
+    if (justFinished) this.ui.setState({ aiUndoId: justFinished });
+    else if (aiUndoId && !undoable.includes(aiUndoId)) this.forgetAiUndo();
+  }
+
+  /** Moves the view so that these objects are in the middle. */
+  showObjects(ids: string[]): void {
+    this.zoomToAll(ids.flatMap((id) => this.scene.get(id) ?? []));
+  }
+
+  viewCenter(): Point {
+    const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    return toBoard(this.ui.getState().camera, middle);
   }
 
   zoomToContent(): void {
-    const content = unionOf(this.scene.all().map((object) => this.scene.boundsFor(object)));
-    if (content) this.zoomTo(content);
+    this.zoomToAll(this.scene.all());
   }
 
   destroy(): void {
@@ -157,7 +201,9 @@ export class BoardSession {
     this.doc.destroy();
   }
 
-  private zoomTo(area: Rect): void {
+  private zoomToAll(objects: BoardObject[]): void {
+    const area = unionOf(objects.map((object) => this.scene.boundsFor(object)));
+    if (!area) return;
     this.ui.setState({ camera: fitTo(area, window.innerWidth, window.innerHeight) });
   }
 
@@ -166,6 +212,8 @@ export class BoardSession {
     this.zoomToContent();
     this.ui.setState({ loaded: true });
   }
+
+  private readonly forgetAiUndo = () => this.ui.setState({ aiUndoId: null });
 
   private readonly handleOnline = () => this.connection.retryNow();
   private readonly handleOffline = () => this.connection.dropConnection();

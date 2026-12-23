@@ -28,6 +28,7 @@ export type BoardConnectionOptions = {
   /** Called each time the board is up to date with the server. */
   onSynced?: () => void;
   onCommentsChanged?: () => void;
+  onAiJobsChanged?: () => void;
 };
 
 /**
@@ -126,7 +127,7 @@ export class BoardConnection {
   }
 
   private receive(data: Uint8Array): void {
-    const { doc, awareness, onRole, onSynced, onCommentsChanged } = this.options;
+    const { doc, awareness, onRole, onSynced, onCommentsChanged, onAiJobsChanged } = this.options;
     const decoder = decoding.createDecoder(data);
     switch (decoding.readVarUint(decoder)) {
       case MessageType.Role: {
@@ -148,6 +149,9 @@ export class BoardConnection {
         return;
       case MessageType.CommentsChanged:
         onCommentsChanged?.();
+        return;
+      case MessageType.AiJobsChanged:
+        onAiJobsChanged?.();
     }
   }
 

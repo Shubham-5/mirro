@@ -1,3 +1,4 @@
+import { MessageType, type NewsMessage } from '@mirro/contracts';
 import { findBoardRole, type Database } from '@mirro/db';
 import type { FastifyBaseLogger } from 'fastify';
 import { BoardRoom } from './board-room';
@@ -70,19 +71,20 @@ export class RoomRegistry {
     }
   }
 
-  /** Tells every browser on the board to load its comments again. */
-  async announceComments(boardId: string): Promise<void> {
+  /** Tells every browser on the board to load something again. */
+  async announce(boardId: string, news: NewsMessage): Promise<void> {
     const room = await this.entries.get(boardId)?.opening.catch(() => null);
-    room?.members.forEach((member) => member.sendCommentsChanged());
+    room?.members.forEach((member) => member.sendNews(news));
   }
 
   async catchUpAll(): Promise<void> {
     for (const [boardId, entry] of this.entries) {
       try {
         await (await entry.opening).catchUp();
-        // Changed roles and comments were announced on Redis too, and we may have missed it.
+        // Other news came through Redis too, and we may have missed some.
         await this.refreshRoles(boardId);
-        await this.announceComments(boardId);
+        await this.announce(boardId, MessageType.CommentsChanged);
+        await this.announce(boardId, MessageType.AiJobsChanged);
       } catch (error) {
         this.log.error({ error, boardId }, 'Could not catch up after reconnecting to Redis');
       }

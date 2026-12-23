@@ -13,7 +13,7 @@ export function useLinkedObject(): void {
     if (!objectId || !loaded) return;
     const show = () => {
       if (!session.scene.get(objectId)) return;
-      session.showObject(objectId);
+      session.showObjects([objectId]);
       session.openComments(objectId);
       setParams({}, { replace: true });
     };

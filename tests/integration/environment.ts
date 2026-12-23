@@ -2,13 +2,16 @@ import type { AddressInfo } from 'node:net';
 import { readObjects } from '@mirro/board-model';
 import type { Role } from '@mirro/contracts';
 import { createDatabase } from '@mirro/db';
-import { createTokenService } from '@mirro/server-kit';
+import { createSyncClient, createTokenService } from '@mirro/server-kit';
+import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { pino } from 'pino';
 import { buildApp } from '../../apps/api/src/app';
-import { createObjectService } from '../../apps/api/src/services/object.service';
 import { buildSyncServer } from '../../apps/sync/src/app';
+import { createFakeModel } from '../../apps/worker/src/ai/fake-model';
+import { startWorker } from '../../apps/worker/src/worker';
 import { BoardConnection } from '../../apps/web/src/features/Board/session/boardConnection';
 import type { ConnectionStatus } from '../../apps/web/src/features/Board/types';
 
@@ -35,26 +38,35 @@ export async function startEnvironment() {
   const syncServers = await Promise.all([startSync(), startSync()]);
   const db = createDatabase(DATABASE_URL);
   const redis = new Redis(REDIS_URL);
-  const api = await buildApp({
-    db,
-    redis,
-    tokens,
-    objects: createObjectService(
-      syncServers.map(({ port }) => `http://127.0.0.1:${port}`),
-      SECRET,
-    ),
-    evalHooks: true,
-  });
+  const sync = createSyncClient(
+    syncServers.map(({ port }) => `http://127.0.0.1:${port}`),
+    SECRET,
+  );
+  // A queue of its own, so that a worker started with `npm run dev` does not take these jobs.
+  const queueName = `ai-jobs-test-${crypto.randomUUID()}`;
+  const aiQueue = new Queue(queueName, { connection: redis });
+  const queueConnection = new Redis(REDIS_URL, { maxRetriesPerRequest: null });
+  const ai = createFakeModel();
+  const log = pino({ level: 'silent' });
+  const worker = startWorker({ db, redis, sync, ai, log, queueName, queueConnection });
+  const api = await buildApp({ db, redis, tokens, sync, aiQueue, evalHooks: true });
 
   return {
     api,
     db,
+    redis,
+    sync,
+    ai,
+    log,
     startSync,
     syncServers,
     async stop() {
       await api.close();
+      await worker.close();
+      await aiQueue.obliterate({ force: true });
+      await aiQueue.close();
       await Promise.all(syncServers.map((server) => server.stop()));
-      await Promise.all([db.close(), redis.quit()]);
+      await Promise.all([db.close(), redis.quit(), queueConnection.quit()]);
     },
   };
 }
@@ -104,6 +116,7 @@ export function openTab(port: number, boardId: string, token: string, doc = new 
     synced: false,
     /** How often this tab was told to load comments again. */
     commentNews: 0,
+    aiNews: 0,
     objects: () => readObjects(doc),
     close: () => {
       connection.destroy();
@@ -119,6 +132,7 @@ export function openTab(port: number, boardId: string, token: string, doc = new 
     onRole: (role) => (tab.role = role),
     onSynced: () => (tab.synced = true),
     onCommentsChanged: () => tab.commentNews++,
+    onAiJobsChanged: () => tab.aiNews++,
   });
   return tab;
 }

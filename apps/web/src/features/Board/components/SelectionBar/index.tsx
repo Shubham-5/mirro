@@ -1,5 +1,5 @@
 import { can } from '@mirro/contracts';
-import { Copy, MessageCircle, Trash2 } from 'lucide-react';
+import { Copy, MessageCircle, Sparkles, Trash2 } from 'lucide-react';
 import { useBoard, useBoardUi } from '../../hooks/useBoard';
 import { duplicateSelection } from '../../interactions/keyboard';
 import { SWATCHES } from './constants';
@@ -25,7 +25,6 @@ export function SelectionBar() {
     >
       {editable && (
         <>
-          {' '}
           {SWATCHES.map(({ name, color }) => (
             <button
               key={color}
@@ -56,6 +55,17 @@ export function SelectionBar() {
             <Trash2 size={17} aria-hidden />
           </button>
         </>
+      )}
+      {editable && !onlyId && (
+        <button
+          type="button"
+          aria-label="Group with AI"
+          title="Group with AI"
+          onClick={() => session.openAi()}
+          className="rounded p-1.5 hover:bg-paper"
+        >
+          <Sparkles size={17} aria-hidden />
+        </button>
       )}
       {onlyId && (
         <button

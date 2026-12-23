@@ -1,6 +1,7 @@
 import rateLimit from '@fastify/rate-limit';
 import type { Database } from '@mirro/db';
-import type { TokenService } from '@mirro/server-kit';
+import type { AiQueueMessage, SyncClient, TokenService } from '@mirro/server-kit';
+import type { Queue } from 'bullmq';
 import Fastify from 'fastify';
 import {
   serializerCompiler,
@@ -8,6 +9,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Redis } from 'ioredis';
+import { aiJobController } from './controllers/ai-job.controller';
 import { authController } from './controllers/auth.controller';
 import { boardController } from './controllers/board.controller';
 import { commentController } from './controllers/comment.controller';
@@ -18,13 +20,13 @@ import { sharingController } from './controllers/sharing.controller';
 import { versionController } from './controllers/version.controller';
 import { workspaceController } from './controllers/workspace.controller';
 import { registerErrorHandler } from './middlewares/error-handler.middleware';
-import type { ObjectService } from './services/object.service';
 
 export type AppDependencies = {
   db: Database;
   redis: Redis;
   tokens: TokenService;
-  objects: ObjectService;
+  sync: SyncClient;
+  aiQueue: Queue<AiQueueMessage>;
   evalHooks: boolean;
   logger?: boolean;
 };
@@ -52,6 +54,7 @@ export async function buildApp(deps: AppDependencies) {
   versionController(app, deps);
   commentController(app, deps);
   notificationController(app, deps);
+  aiJobController(app, deps);
   if (deps.evalHooks) evalController(app, deps);
 
   return app;

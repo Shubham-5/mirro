@@ -6,7 +6,7 @@ import { TOOLS, VIEW_TOOLS } from './constants';
 export function Toolbar() {
   const session = useBoard();
   const current = useBoardUi((ui) => ui.tool);
-  const canUndo = useBoardUi((ui) => ui.canUndo);
+  const canUndo = useBoardUi((ui) => ui.canUndo || ui.aiUndoId !== null);
   const canRedo = useBoardUi((ui) => ui.canRedo);
   const editable = useBoardUi((ui) => can(ui.role, 'board:edit'));
   const tools = editable ? TOOLS : VIEW_TOOLS;

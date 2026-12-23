@@ -1,12 +1,4 @@
-/** An error whose message is safe to show to the caller. */
-export class HttpError extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { HttpError } from '@mirro/server-kit';
 
 export const unauthorized = (message = 'Please log in') => new HttpError(401, message);
 export const forbidden = (message = 'Your role does not allow this') => new HttpError(403, message);

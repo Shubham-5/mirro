@@ -14,7 +14,7 @@
     "infra:down": "docker compose -f infra/docker-compose.dev.yml down",
     "db:generate": "npm run generate -w @mirro/db",
     "db:migrate": "npm run migrate -w @mirro/db",
-    "dev": "concurrently -k -n api,sync,web \"npm run dev -w @mirro/api\" \"npm run dev -w @mirro/sync\" \"npm run dev -w @mirro/web\"",
+    "dev": "concurrently -k -n api,sync,worker,web \"npm run dev -w @mirro/api\" \"npm run dev -w @mirro/sync\" \"npm run dev -w @mirro/worker\" \"npm run dev -w @mirro/web\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests && npm run typecheck --workspaces",
     "lint": "eslint .",
     "format": "prettier --write .",

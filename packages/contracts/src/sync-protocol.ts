@@ -13,7 +13,12 @@ export const MessageType = {
   Heartbeat: 4,
   /** Server to client: load the comments again. They are not part of the live document. */
   CommentsChanged: 5,
+  /** Server to client: load the list of AI jobs again. */
+  AiJobsChanged: 6,
 } as const;
+
+/** Messages without content: they only say what to load again. */
+export type NewsMessage = typeof MessageType.CommentsChanged | typeof MessageType.AiJobsChanged;
 
 export const HEARTBEAT_INTERVAL_MS = 15_000;
 

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { AiAssistant } from './components/AiAssistant';
 import { Canvas } from './components/Canvas';
 import { Comments } from './components/Comments';
 import { Cursors } from './components/Cursors';
@@ -43,6 +44,7 @@ function BoardLayout({ boardId, user }: BoardProps) {
       <Canvas />
       <Cursors />
       <Comments boardId={boardId} userId={user.id} />
+      <AiAssistant boardId={boardId} userId={user.id} />
       <TextEditor />
       <ObjectList />
       <TopBar boardId={boardId} />
