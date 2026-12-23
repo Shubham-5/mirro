@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ACCESS_CHANGED_CHANNEL } from '@mirro/server-kit';
+import { BoardEvent } from '@mirro/server-kit';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
 import * as decoding from 'lib0/decoding';
@@ -23,7 +23,7 @@ const channelFor = (boardId: string) => `mirro:board:${boardId}`;
 export class RedisBus {
   private readonly instanceId = randomUUID();
   private readonly handlers = new Map<string, Set<BusHandler>>();
-  private accessChanged: (boardId: string) => void = () => {};
+  private readonly eventHandlers = new Map<string, (boardId: string) => void>();
   private reconnected: () => void = () => {};
 
   private constructor(
@@ -39,13 +39,14 @@ export class RedisBus {
       bus.receive(channel.toString(), message),
     );
     bus.subscriber.on('error', (error) => log.error(error, 'Redis subscriber failed'));
-    await bus.subscriber.subscribe(ACCESS_CHANGED_CHANNEL);
+    await bus.subscriber.subscribe(...Object.values(BoardEvent));
     bus.subscriber.on('ready', () => bus.reconnected());
     return bus;
   }
 
-  onAccessChanged(handler: (boardId: string) => void) {
-    this.accessChanged = handler;
+  /** News from the API, see BoardEvent. */
+  onBoardEvent(event: BoardEvent, handler: (boardId: string) => void) {
+    this.eventHandlers.set(event, handler);
   }
 
   /** Redis does not keep messages for us while we are away, so rooms must catch up themselves. */
@@ -87,10 +88,8 @@ export class RedisBus {
   }
 
   private receive(channel: string, message: Buffer): void {
-    if (channel === ACCESS_CHANGED_CHANNEL) {
-      this.accessChanged(message.toString());
-      return;
-    }
+    const eventHandler = this.eventHandlers.get(channel);
+    if (eventHandler) return eventHandler(message.toString());
     const decoder = decoding.createDecoder(message);
     if (decoding.readVarString(decoder) === this.instanceId) return;
     const kind = decoding.readVarUint(decoder) as BusMessageKind;

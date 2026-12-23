@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { BoardObject } from './object.dto';
+import { plainText } from './text';
 
-export const createVersionSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export const createVersionSchema = z.object({ name: plainText(80) });
 
 export type VersionSummary = {
   id: string;

@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { plainText } from './text';
 
 const email = z.email().max(254).toLowerCase();
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: plainText(80),
   email,
   password: z.string().min(8).max(200),
 });

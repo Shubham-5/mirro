@@ -5,7 +5,8 @@ export function People() {
   const people = usePeople();
   // Someone with two tabs open is still one person.
   const unique = [...new Map(people.map((person) => [person.userId, person])).values()];
-  if (unique.length === 0) return <span className="py-1 text-sm text-muted">Only you here</span>;
+  if (unique.length === 0)
+    return <span className="py-1 text-sm text-muted max-sm:hidden">Only you here</span>;
   return (
     <ul aria-label="People on this board" className="flex -space-x-1.5">
       {unique.slice(0, MOST_FACES).map((person) => (

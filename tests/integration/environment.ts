@@ -102,6 +102,8 @@ export function openTab(port: number, boardId: string, token: string, doc = new 
     status: 'connecting' as ConnectionStatus,
     role: null as Role | null,
     synced: false,
+    /** How often this tab was told to load comments again. */
+    commentNews: 0,
     objects: () => readObjects(doc),
     close: () => {
       connection.destroy();
@@ -116,6 +118,7 @@ export function openTab(port: number, boardId: string, token: string, doc = new 
     onStatus: (status) => (tab.status = status),
     onRole: (role) => (tab.role = role),
     onSynced: () => (tab.synced = true),
+    onCommentsChanged: () => tab.commentNews++,
   });
   return tab;
 }

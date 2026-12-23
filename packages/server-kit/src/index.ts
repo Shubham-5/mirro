@@ -1,3 +1,3 @@
 export * from './env';
 export * from './tokens';
-export * from './access-events';
+export * from './board-events';

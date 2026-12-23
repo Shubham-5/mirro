@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { roleSchema, type Role } from '../roles';
+import { plainText } from './text';
 
-const title = z.string().trim().min(1).max(120);
+const title = plainText(120);
 
 export const createWorkspaceSchema = z.object({ name: title });
 export const createBoardSchema = z.object({ title });

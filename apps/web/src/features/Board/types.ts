@@ -20,6 +20,10 @@ export type BoardUi = {
   camera: Camera;
   selection: ReadonlySet<string>;
   editingId: string | null;
+  /** The object whose comments are open. */
+  commentingOn: string | null;
+  /** Raised each time comments should be loaded again. */
+  commentsVersion: number;
   /** Shapes that exist only while dragging. */
   marquee: Rect | null;
   draftConnector: Segment | null;

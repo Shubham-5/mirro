@@ -1,5 +1,5 @@
 import type { Database } from '@mirro/db';
-import type { TokenService } from '@mirro/server-kit';
+import { BoardEvent, type TokenService } from '@mirro/server-kit';
 import Fastify from 'fastify';
 import type { Redis } from 'ioredis';
 import { attachWebSockets } from './connections/websocket-server';
@@ -22,7 +22,8 @@ export async function buildSyncServer(deps: SyncDependencies) {
   const bus = await RedisBus.connect(deps.redis, app.log);
   const rooms = new RoomRegistry(deps.db, bus, app.log);
 
-  bus.onAccessChanged((boardId) => rooms.refreshRoles(boardId));
+  bus.onBoardEvent(BoardEvent.AccessChanged, (boardId) => rooms.refreshRoles(boardId));
+  bus.onBoardEvent(BoardEvent.CommentsChanged, (boardId) => rooms.announceComments(boardId));
   bus.onReconnected(() => rooms.catchUpAll());
 
   app.get('/health', async () => ({ status: 'ok' }));

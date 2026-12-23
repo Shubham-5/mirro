@@ -27,6 +27,7 @@ export type BoardConnectionOptions = {
   onRole?: (role: Role) => void;
   /** Called each time the board is up to date with the server. */
   onSynced?: () => void;
+  onCommentsChanged?: () => void;
 };
 
 /**
@@ -125,7 +126,7 @@ export class BoardConnection {
   }
 
   private receive(data: Uint8Array): void {
-    const { doc, awareness, onRole, onSynced } = this.options;
+    const { doc, awareness, onRole, onSynced, onCommentsChanged } = this.options;
     const decoder = decoding.createDecoder(data);
     switch (decoding.readVarUint(decoder)) {
       case MessageType.Role: {
@@ -144,6 +145,9 @@ export class BoardConnection {
       }
       case MessageType.Awareness:
         applyAwarenessUpdate(awareness, decoding.readVarUint8Array(decoder), this);
+        return;
+      case MessageType.CommentsChanged:
+        onCommentsChanged?.();
     }
   }
 

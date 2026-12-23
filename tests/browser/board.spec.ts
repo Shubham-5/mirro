@@ -42,6 +42,22 @@ test('six browsers add notes at once and nobody loses any', async ({ browser, re
   expect(stored.map((object) => `sticky: ${object.text}`).sort()).toEqual(expected);
 });
 
+test('the profile loads once, because loading it again would reopen the board', async ({
+  browser,
+  request,
+}) => {
+  const session = await createSession(request);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let loads = 0;
+  page.on('request', (sent) => {
+    if (sent.url().endsWith('/api/auth/me')) loads++;
+  });
+  await page.goto(`/board/${session.board_id}?token=${session.editor_token}`);
+  await expect(page.locator('main')).toHaveAttribute('data-loaded', 'true');
+  expect(loads).toBe(1);
+});
+
 test('objects created over HTTP appear live', async ({ browser, request }) => {
   const session = await createSession(request);
   const page = await openBoard(browser, session.board_id, session.viewer_token);

@@ -33,6 +33,7 @@ export interface RoomMember {
   role: Role;
   sendUpdate(update: Uint8Array): void;
   sendAwareness(update: Uint8Array): void;
+  sendCommentsChanged(): void;
   setRole(role: Role | null): void;
   /** Ends the connection. The browser reconnects and sends again whatever we could not save. */
   disconnect(): void;

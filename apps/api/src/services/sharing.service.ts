@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { strongestRole, type Role } from '@mirro/contracts';
 import { findBoardRole } from '@mirro/db';
-import { publishAccessChanged } from '@mirro/server-kit';
+import { BoardEvent, publishBoardEvent } from '@mirro/server-kit';
 import type { AppDependencies } from '../app';
 import { findUserByEmail } from '../repositories/user.repository';
 import { notFound } from '../errors/http-error';
@@ -40,7 +40,7 @@ export async function acceptShareLink({ db, redis }: Dependencies, token: string
   const role = strongestRole([current, link.role])!;
   if (role !== current) {
     await upsertBoardMember(db, link.boardId, userId, role);
-    await publishAccessChanged(redis, link.boardId);
+    await publishBoardEvent(redis, BoardEvent.AccessChanged, link.boardId);
   }
   return { boardId: link.boardId, role };
 }
@@ -54,10 +54,10 @@ export async function setMember(
   const user = await findUserByEmail(db, email);
   if (!user) throw notFound('User');
   await upsertBoardMember(db, boardId, user.id, role);
-  await publishAccessChanged(redis, boardId);
+  await publishBoardEvent(redis, BoardEvent.AccessChanged, boardId);
 }
 
 export async function removeMember({ db, redis }: Dependencies, boardId: string, userId: string) {
   await removeBoardMember(db, boardId, userId);
-  await publishAccessChanged(redis, boardId);
+  await publishBoardEvent(redis, BoardEvent.AccessChanged, boardId);
 }

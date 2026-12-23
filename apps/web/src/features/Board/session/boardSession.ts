@@ -14,6 +14,7 @@ import { createBoardUi } from './boardStore';
 import { UNDO_GROUP_MS } from './constants';
 import { fitTo } from '../utils/camera';
 import { unionOf } from '../utils/geometry';
+import type { Rect } from '../types';
 import { Presence } from './presence';
 import { Scene } from './scene';
 
@@ -58,7 +59,12 @@ export class BoardSession {
         this.ui.setState({ role });
         if (!this.canEdit) this.ui.setState({ tool: 'select', editingId: null });
       },
-      onSynced: () => this.showContent(),
+      onSynced: () => {
+        this.showContent();
+        // Comments may have changed while we were away.
+        this.reloadComments();
+      },
+      onCommentsChanged: () => this.reloadComments(),
     });
 
     const updateUndoState = () =>
@@ -116,10 +122,27 @@ export class BoardSession {
     this.ui.setState({ selection: new Set(ids) });
   }
 
+  openComments(objectId: string): void {
+    this.ui.setState({ commentingOn: objectId, selection: new Set([objectId]) });
+  }
+
+  closeComments(): void {
+    this.ui.setState({ commentingOn: null });
+  }
+
+  reloadComments(): void {
+    this.ui.setState(({ commentsVersion }) => ({ commentsVersion: commentsVersion + 1 }));
+  }
+
+  /** Moves the view so that one object is in the middle. */
+  showObject(id: string): void {
+    const object = this.scene.get(id);
+    if (object) this.zoomTo(this.scene.boundsFor(object));
+  }
+
   zoomToContent(): void {
     const content = unionOf(this.scene.all().map((object) => this.scene.boundsFor(object)));
-    if (!content) return;
-    this.ui.setState({ camera: fitTo(content, window.innerWidth, window.innerHeight) });
+    if (content) this.zoomTo(content);
   }
 
   destroy(): void {
@@ -134,6 +157,10 @@ export class BoardSession {
     this.doc.destroy();
   }
 
+  private zoomTo(area: Rect): void {
+    this.ui.setState({ camera: fitTo(area, window.innerWidth, window.innerHeight) });
+  }
+
   private showContent(): void {
     if (this.ui.getState().loaded) return;
     this.zoomToContent();
@@ -143,11 +170,12 @@ export class BoardSession {
   private readonly handleOnline = () => this.connection.retryNow();
   private readonly handleOffline = () => this.connection.dropConnection();
 
-  /** Someone else may delete what we have selected or are typing in. */
+  /** Someone else may delete what we have selected, are typing in or commenting on. */
   private readonly forgetDeletedObjects = () => {
-    const { selection, editingId } = this.ui.getState();
+    const { selection, editingId, commentingOn } = this.ui.getState();
     const remaining = [...selection].filter((id) => this.scene.get(id));
     if (remaining.length !== selection.size) this.select(remaining);
     if (editingId && !this.scene.get(editingId)) this.ui.setState({ editingId: null });
+    if (commentingOn && !this.scene.get(commentingOn)) this.closeComments();
   };
 }

@@ -1,4 +1,4 @@
-import { publishAccessChanged } from '@mirro/server-kit';
+import { BoardEvent, publishBoardEvent } from '@mirro/server-kit';
 import type { AppDependencies } from '../app';
 import { notFound } from '../errors/http-error';
 import {
@@ -24,5 +24,5 @@ export const renameBoard = ({ db }: Dependencies, boardId: string, title: string
 export async function deleteBoard({ db, redis }: Dependencies, boardId: string) {
   await removeBoard(db, boardId);
   // Nobody has a role on a deleted board, so this disconnects everyone still on it.
-  await publishAccessChanged(redis, boardId);
+  await publishBoardEvent(redis, BoardEvent.AccessChanged, boardId);
 }

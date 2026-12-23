@@ -59,6 +59,10 @@ export class ClientConnection implements RoomMember {
     this.send(MessageType.Awareness, (encoder) => encoding.writeVarUint8Array(encoder, update));
   }
 
+  sendCommentsChanged(): void {
+    this.send(MessageType.CommentsChanged, () => {});
+  }
+
   setRole(role: Role | null): void {
     if (!role) return this.webSocket.close(CloseCode.Forbidden);
     if (role === this.role) return;

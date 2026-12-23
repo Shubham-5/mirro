@@ -1,8 +1,9 @@
-import type { BoardMember, Role, ShareLink } from '@mirro/contracts';
+import type { BoardMember, BoardPerson, Role, ShareLink } from '@mirro/contracts';
 import { schema, type Database } from '@mirro/db';
 import { and, asc, eq } from 'drizzle-orm';
+import { union } from 'drizzle-orm/pg-core';
 
-const { boardMembers, shareLinks, users } = schema;
+const { boardMembers, boards, shareLinks, users, workspaceMembers } = schema;
 
 const toShareLink = (row: typeof shareLinks.$inferSelect): ShareLink => ({
   id: row.id,
@@ -43,6 +44,23 @@ export async function selectBoardMembers(db: Database, boardId: string): Promise
     .innerJoin(users, eq(users.id, boardMembers.userId))
     .where(eq(boardMembers.boardId, boardId))
     .orderBy(asc(users.name));
+}
+
+/** Everyone who can open the board, through the board itself or through its workspace. */
+export async function selectBoardPeople(db: Database, boardId: string): Promise<BoardPerson[]> {
+  const person = { id: users.id, name: users.name };
+  const throughBoard = db
+    .select(person)
+    .from(boardMembers)
+    .innerJoin(users, eq(users.id, boardMembers.userId))
+    .where(eq(boardMembers.boardId, boardId));
+  const throughWorkspace = db
+    .select(person)
+    .from(boards)
+    .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, boards.workspaceId))
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(eq(boards.id, boardId));
+  return union(throughBoard, throughWorkspace).orderBy(asc(users.name));
 }
 
 export async function upsertBoardMember(

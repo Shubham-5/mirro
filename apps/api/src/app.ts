@@ -10,7 +10,9 @@ import {
 import type { Redis } from 'ioredis';
 import { authController } from './controllers/auth.controller';
 import { boardController } from './controllers/board.controller';
+import { commentController } from './controllers/comment.controller';
 import { evalController } from './controllers/eval.controller';
+import { notificationController } from './controllers/notification.controller';
 import { objectController } from './controllers/object.controller';
 import { sharingController } from './controllers/sharing.controller';
 import { versionController } from './controllers/version.controller';
@@ -48,6 +50,8 @@ export async function buildApp(deps: AppDependencies) {
   sharingController(app, deps);
   objectController(app, deps);
   versionController(app, deps);
+  commentController(app, deps);
+  notificationController(app, deps);
   if (deps.evalHooks) evalController(app, deps);
 
   return app;

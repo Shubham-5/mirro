@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Canvas } from './components/Canvas';
+import { Comments } from './components/Comments';
 import { Cursors } from './components/Cursors';
 import { ObjectList } from './components/ObjectList';
 import { SelectionBar } from './components/SelectionBar';
@@ -9,6 +10,7 @@ import { TopBar } from './components/TopBar';
 import { ZoomControls } from './components/ZoomControls';
 import { BoardContext, useBoardUi } from './hooks/useBoard';
 import { useBoardSession } from './hooks/useBoardSession';
+import { useLinkedObject } from './hooks/useLinkedObject';
 import type { BoardProps } from './types';
 
 export function Board({ boardId, user }: BoardProps) {
@@ -16,14 +18,15 @@ export function Board({ boardId, user }: BoardProps) {
   if (!session) return null;
   return (
     <BoardContext value={session}>
-      <BoardLayout boardId={boardId} />
+      <BoardLayout boardId={boardId} user={user} />
     </BoardContext>
   );
 }
 
-function BoardLayout({ boardId }: { boardId: string }) {
+function BoardLayout({ boardId, user }: BoardProps) {
   const denied = useBoardUi((ui) => ui.status === 'denied');
   const loaded = useBoardUi((ui) => ui.loaded);
+  useLinkedObject();
 
   if (denied) {
     return (
@@ -39,6 +42,7 @@ function BoardLayout({ boardId }: { boardId: string }) {
     <main className="fixed inset-0 overflow-hidden" data-loaded={loaded}>
       <Canvas />
       <Cursors />
+      <Comments boardId={boardId} userId={user.id} />
       <TextEditor />
       <ObjectList />
       <TopBar boardId={boardId} />

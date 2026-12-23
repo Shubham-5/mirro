@@ -8,6 +8,8 @@ export const createBoardUi = (role: Role | null) =>
     camera: { x: 0, y: 0, zoom: 1 },
     selection: new Set(),
     editingId: null,
+    commentingOn: null,
+    commentsVersion: 0,
     marquee: null,
     draftConnector: null,
     role,

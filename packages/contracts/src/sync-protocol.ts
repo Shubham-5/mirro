@@ -11,6 +11,8 @@ export const MessageType = {
   Role: 3,
   /** Server to client, at a fixed interval. Silence tells the client the connection is dead. */
   Heartbeat: 4,
+  /** Server to client: load the comments again. They are not part of the live document. */
+  CommentsChanged: 5,
 } as const;
 
 export const HEARTBEAT_INTERVAL_MS = 15_000;
