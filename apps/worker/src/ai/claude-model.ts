@@ -3,10 +3,11 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { JobError } from '../errors/job-error';
 import type { AiModel } from './ai-model';
 
+const DEFAULT_MODEL = 'claude-opus-5-6';
 const TIMEOUT_MS = 90_000;
 const MAX_TOKENS = 16_000;
 
-export function createClaudeModel(apiKey: string, model: string): AiModel {
+export function createClaudeModel(apiKey: string, model = DEFAULT_MODEL): AiModel {
   // The client itself retries twice when the service is busy or the connection fails.
   const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS });
 

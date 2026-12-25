@@ -2,8 +2,7 @@ import { createDatabase } from '@mirro/db';
 import { AI_QUEUE, createSyncClient } from '@mirro/server-kit';
 import { Redis } from 'ioredis';
 import { pino } from 'pino';
-import { createClaudeModel } from './ai/claude-model';
-import { createFakeModel } from './ai/fake-model';
+import { createAiModel } from './ai';
 import { loadConfig } from './config';
 import { startWorker } from './worker';
 
@@ -20,10 +19,7 @@ const worker = startWorker({
   queueConnection,
   queueName: AI_QUEUE,
   sync: createSyncClient(config.SYNC_INTERNAL_URLS, config.INTERNAL_SECRET),
-  ai:
-    config.AI_PROVIDER === 'fake'
-      ? createFakeModel()
-      : createClaudeModel(config.ANTHROPIC_API_KEY, config.AI_MODEL),
+  ai: createAiModel(config),
   log,
 });
 log.info({ provider: config.AI_PROVIDER }, 'Worker started');
