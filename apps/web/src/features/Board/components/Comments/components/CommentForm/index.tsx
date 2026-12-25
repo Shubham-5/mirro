@@ -10,14 +10,11 @@ export function CommentForm({ people, onSend }: CommentFormProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<BoardPerson[]>([]);
-  const [suggestions, setSuggestions] = useState<BoardPerson[]>([]);
+  /** Where the user is typing, or null while suggestions are closed. */
+  const [cursor, setCursor] = useState<number | null>(null);
   const [highlighted, setHighlighted] = useState(0);
   const [sending, setSending] = useState(false);
-
-  function updateSuggestions(value: string, cursor: number) {
-    setSuggestions(suggestPeople(value, cursor, people));
-    setHighlighted(0);
-  }
+  const suggestions = cursor === null ? [] : suggestPeople(text, cursor, people);
 
   function pick(person: BoardPerson) {
     const { current: element } = input;
@@ -27,7 +24,7 @@ export function CommentForm({ people, onSend }: CommentFormProps) {
     flushSync(() => {
       setText(completed.text);
       setPicked([...picked, person]);
-      setSuggestions([]);
+      setCursor(null);
     });
     element.focus();
     element.setSelectionRange(completed.cursor, completed.cursor);
@@ -41,7 +38,7 @@ export function CommentForm({ people, onSend }: CommentFormProps) {
     if (!sent) return;
     setText('');
     setPicked([]);
-    setSuggestions([]);
+    setCursor(null);
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -52,7 +49,7 @@ export function CommentForm({ people, onSend }: CommentFormProps) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
       if (step) setHighlighted((highlighted + step + suggestions.length) % suggestions.length);
       else if (event.key === 'Enter' || event.key === 'Tab') pick(person);
-      else if (event.key === 'Escape') setSuggestions([]);
+      else if (event.key === 'Escape') setCursor(null);
       else return;
       event.preventDefault();
     } else if (event.key === 'Enter' && !event.shiftKey) {
@@ -73,7 +70,8 @@ export function CommentForm({ people, onSend }: CommentFormProps) {
         placeholder="Write a comment, @ to mention"
         onChange={(event) => {
           setText(event.target.value);
-          updateSuggestions(event.target.value, event.target.selectionStart);
+          setCursor(event.target.selectionStart);
+          setHighlighted(0);
         }}
         onKeyDown={handleKey}
         className="w-full resize-none rounded-md border border-line px-3 py-2 text-sm"
