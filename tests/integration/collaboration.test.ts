@@ -56,6 +56,27 @@ describe('HTTP edits', () => {
   });
 });
 
+describe('opening a board', () => {
+  it('loads a large board while others are editing it', async () => {
+    const { boardId, tokens } = await createSession(env);
+    const editor = openTab(port(0), boardId, tokens.editor);
+    await eventually(() => expect(editor.synced).toBe(true));
+    const add = (text: string) =>
+      createObject(editor.doc, { type: 'sticky', x: 0, y: 0, w: 100, h: 100, text });
+    editor.doc.transact(() => {
+      for (let i = 0; i < 2000; i++) add(`Note ${i}`);
+    });
+
+    const newcomer = openTab(port(0), boardId, tokens.viewer);
+    await eventually(() => {
+      add('Added meanwhile');
+      expect(newcomer.synced).toBe(true);
+    });
+    await eventually(() => expect(newcomer.objects()).toEqual(editor.objects()));
+    [editor, newcomer].forEach((tab) => tab.close());
+  });
+});
+
 describe('roles', () => {
   it('enforces roles on HTTP edits', async () => {
     const { boardId, tokens } = await createSession(env);

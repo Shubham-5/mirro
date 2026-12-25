@@ -192,9 +192,10 @@ export class BoardSession {
   destroy(): void {
     window.removeEventListener('online', this.handleOnline);
     window.removeEventListener('offline', this.handleOffline);
-    this.connection.destroy();
     this.presence.destroy();
+    // Before the connection, so that it can still tell the others we have left.
     this.awareness.destroy();
+    this.connection.destroy();
     this.undoManager.destroy();
     this.scene.destroy();
     void this.storage.destroy();

@@ -1,4 +1,4 @@
-import { CloseCode, MessageType, roleSchema, type Role } from '@mirro/contracts';
+import { CloseCode, MessageType, roleSchema, SILENCE_LIMIT_MS, type Role } from '@mirro/contracts';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import {
@@ -15,7 +15,8 @@ import {
 } from 'y-protocols/sync';
 import type * as Y from 'yjs';
 import type { ConnectionStatus } from '../types';
-import { FIRST_RETRY_MS, SILENCE_LIMIT_MS, SLOWEST_RETRY_MS } from './constants';
+import { gunzip } from '../utils/gunzip';
+import { FIRST_RETRY_MS, SLOWEST_RETRY_MS } from './constants';
 
 export type BoardConnectionOptions = {
   /** For example wss://host/sync/<boardId> */
@@ -126,7 +127,7 @@ export class BoardConnection {
     this.retryTimer = setTimeout(() => this.connect(), wait * (0.5 + Math.random() / 2));
   }
 
-  private receive(data: Uint8Array): void {
+  private receive(data: Uint8Array<ArrayBuffer>): void {
     const { doc, awareness, onRole, onSynced, onCommentsChanged, onAiJobsChanged } = this.options;
     const decoder = decoding.createDecoder(data);
     switch (decoding.readVarUint(decoder)) {
@@ -152,7 +153,16 @@ export class BoardConnection {
         return;
       case MessageType.AiJobsChanged:
         onAiJobsChanged?.();
+        return;
+      case MessageType.Compressed:
+        void this.receiveCompressed(data.subarray(1));
     }
+  }
+
+  /** Messages that arrive meanwhile are handled first. Yjs accepts edits in any order. */
+  private async receiveCompressed(data: Uint8Array<ArrayBuffer>): Promise<void> {
+    const message = await gunzip(data);
+    if (!this.stopped) this.receive(message);
   }
 
   /** The server sends our role first, which means it has accepted us. */

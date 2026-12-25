@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { can, CloseCode, MessageType, type NewsMessage, type Role } from '@mirro/contracts';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
@@ -15,6 +16,12 @@ import * as Y from 'yjs';
 import type { RoomMember } from '../rooms/board-room';
 import type { RoomLease } from '../rooms/room-registry';
 import type { Identity } from './authenticate';
+
+/**
+ * Opening a big board sends all of it at once, which compresses well. The WebSocket's own
+ * compression would also cover every cursor movement, and make those cost five times the CPU.
+ */
+const COMPRESS_FROM_BYTES = 32 * 1024;
 
 type AwarenessChange = { added: number[]; removed: number[] };
 
@@ -127,6 +134,11 @@ export class ClientConnection implements RoomMember {
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, type);
     write(encoder);
-    this.webSocket.send(encoding.toUint8Array(encoder));
+    const message = encoding.toUint8Array(encoder);
+    this.webSocket.send(message.length < COMPRESS_FROM_BYTES ? message : compress(message));
   }
+}
+
+function compress(message: Uint8Array): Uint8Array {
+  return Buffer.concat([Uint8Array.of(MessageType.Compressed), gzipSync(message, { level: 1 })]);
 }

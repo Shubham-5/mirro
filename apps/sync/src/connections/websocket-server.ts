@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { HEARTBEAT_INTERVAL_MS, MessageType } from '@mirro/contracts';
+import { HEARTBEAT_INTERVAL_MS, MessageType, SILENCE_LIMIT_MS } from '@mirro/contracts';
 import type { FastifyBaseLogger } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { SyncDependencies } from '../app';
@@ -56,15 +56,17 @@ export function attachWebSockets(
  * pings from the page, so a normal message is sent as well for the client's own check.
  */
 function startHeartbeat(sockets: WebSocketServer) {
-  const waitingForPong = new WeakSet<WebSocket>();
+  const lastPong = new WeakMap<WebSocket, number>();
   const timer = setInterval(() => {
     for (const webSocket of sockets.clients) {
-      if (waitingForPong.has(webSocket)) {
+      if (!lastPong.has(webSocket)) {
+        lastPong.set(webSocket, Date.now());
+        webSocket.on('pong', () => lastPong.set(webSocket, Date.now()));
+      }
+      if (Date.now() - lastPong.get(webSocket)! > SILENCE_LIMIT_MS) {
         webSocket.terminate();
         continue;
       }
-      waitingForPong.add(webSocket);
-      webSocket.once('pong', () => waitingForPong.delete(webSocket));
       webSocket.ping();
       webSocket.send(HEARTBEAT_MESSAGE);
     }
