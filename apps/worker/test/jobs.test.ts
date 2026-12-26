@@ -147,3 +147,41 @@ describe('summarising', () => {
     await expect(job).rejects.toThrow('no text');
   });
 });
+
+describe('critiquing a design', () => {
+  const design: CreateObjectInput[] = [
+    { type: 'rect', text: 'API' },
+    { type: 'ellipse', text: 'Database' },
+    { type: 'rect' },
+  ];
+  const comment = (target: string) => ({
+    target,
+    problem: 'Too slow.',
+    suggestion: 'Add a cache.',
+  });
+
+  it('comments on parts and arrows, and ignores unknown ids', async () => {
+    const { doc, ids, objects } = board(...design);
+    const arrow = createObject(doc, { type: 'connector', from: ids[0], to: ids[1] });
+    const ai = answering({ comments: [comment('p1'), comment('a1'), comment('p9')] });
+    const draw = await prepareJob(ai, objects(), { kind: 'critique' });
+
+    const text = 'Too slow.\n\nAdd a cache.';
+    const targets = (list: { objectId: string }[] = []) => list.map((each) => each.objectId).sort();
+    const result = draw(objects());
+    expect(result).toMatchObject({ create: [], update: [], comments: [{ text }, { text }] });
+    const named = objects().filter((object) => object.text !== '');
+    expect(targets(result.comments)).toEqual([named[0]!.id, arrow].sort());
+
+    // Deleted while the AI was thinking.
+    doc.getMap('objects').delete(arrow);
+    expect(targets(draw(objects()).comments)).toEqual([named[0]!.id]);
+  });
+
+  it('explains when there is no design or nothing to say', async () => {
+    const { objects } = board(...design);
+    const silent = answering({ comments: [] });
+    await expect(prepareJob(silent, objects(), { kind: 'critique' })).rejects.toThrow('nothing');
+    await expect(prepareJob(silent, [], { kind: 'critique' })).rejects.toThrow('at least two');
+  });
+});

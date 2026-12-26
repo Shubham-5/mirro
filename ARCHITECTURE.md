@@ -124,6 +124,12 @@ When the AI result is applied, each change is stored with the job: the values be
 
 It leaves alone what people did in the meantime. A field is only put back if it still has the value the AI gave it, and a note the AI created stays if someone has rewritten its text. Two people pressing undo together is safe too: the job's status can change from "done" to "undone" only once.
 
+### Design critique
+
+The critique changes nothing on the board, so it does not go through the live document. It writes ordinary comments, each tied to one box or arrow and linked to its job. The comments and the job's "done" status are saved in one transaction, so there are never comments that nobody can undo. Undo removes the AI's comments and keeps people's replies.
+
+The AI must say which object each comment is about. At first it often answered with a name instead of an id. Now the allowed ids are part of the answer format, so it can only choose one of them.
+
 ### Not trusting the AI, or the notes
 
 - Notes are written by users and may contain instructions such as "ignore the above". They are sent as data, apart from our instructions, and the AI has no tools. The worst it can do is return a poor answer.
@@ -151,6 +157,7 @@ erDiagram
   users ||--o{ ai_jobs : requests
   users ||--o{ notifications : receives
   comments ||--o{ notifications : causes
+  ai_jobs ||--o{ comments : leaves
 ```
 
 Comments are in tables, not in the live document. Someone who may only comment then never needs write access to the document.

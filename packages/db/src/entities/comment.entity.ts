@@ -1,5 +1,6 @@
 import { NOTIFICATION_KINDS } from '@mirro/contracts';
 import { index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { aiJobs } from './ai-job.entity';
 import { boards } from './board.entity';
 import { createdAt } from './columns';
 import { users } from './user.entity';
@@ -21,10 +22,15 @@ export const comments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     text: text('text').notNull(),
+    /** Set when the AI wrote it, so that undoing the job removes it again. */
+    aiJobId: uuid('ai_job_id').references(() => aiJobs.id, { onDelete: 'cascade' }),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (table) => [index('comments_board_idx').on(table.boardId, table.createdAt)],
+  (table) => [
+    index('comments_board_idx').on(table.boardId, table.createdAt),
+    index('comments_ai_job_idx').on(table.aiJobId),
+  ],
 );
 
 export const notificationKind = pgEnum('notification_kind', NOTIFICATION_KINDS);

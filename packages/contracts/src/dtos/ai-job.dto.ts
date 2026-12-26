@@ -17,6 +17,7 @@ export const createAiJobSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('diagram'), prompt: plainText(4000), near }),
   z.object({ kind: z.literal('summary'), near }),
+  z.object({ kind: z.literal('critique') }),
 ]);
 export type CreateAiJobInput = z.input<typeof createAiJobSchema>;
 export type AiJobInput = z.infer<typeof createAiJobSchema>;
@@ -41,7 +42,7 @@ export type AiJobSummary = {
   /** Only for failed jobs. Safe to show. */
   error: string | null;
   requestedBy: BoardPerson;
-  /** The objects it created or changed. */
+  /** The objects it created, changed or commented on. */
   objectIds: string[];
   createdAt: string;
 };

@@ -66,6 +66,9 @@ export function AiPanel({ boardId, jobs }: AiPanelProps) {
             >
               Summarise the board
             </Button>
+            <Button variant="plain" className="w-full" onClick={() => start({ kind: 'critique' })}>
+              Critique my system design
+            </Button>
           </div>
           <DiagramForm
             onStart={(prompt) => start({ kind: 'diagram', prompt, near: session.viewCenter() })}

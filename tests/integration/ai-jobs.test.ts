@@ -1,5 +1,11 @@
 import { createObject, updateObject } from '@mirro/board-model';
-import type { AiJobStatus, AiJobSummary, CreateAiJobInput, Role } from '@mirro/contracts';
+import type {
+  AiJobStatus,
+  AiJobSummary,
+  CommentSummary,
+  CreateAiJobInput,
+  Role,
+} from '@mirro/contracts';
 import { findAiJob, insertAiJob } from '@mirro/db';
 import { BoardEvent } from '@mirro/server-kit';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -19,6 +25,7 @@ const eventually = (check: () => void | Promise<void>) =>
 async function setUp() {
   const { boardId, tokens } = await createSession(env);
   const url = `/api/boards/${boardId}/ai-jobs`;
+  const comments = `/api/boards/${boardId}/comments`;
   const tabs = env.syncServers.map(({ port }) => openTab(port, boardId, tokens.editor));
   const [tab] = tabs as [(typeof tabs)[0], ...typeof tabs];
   await eventually(() => tabs.forEach((each) => expect(each.synced).toBe(true)));
@@ -34,6 +41,10 @@ async function setUp() {
     tabs,
     start,
     jobs,
+    comments: async (): Promise<CommentSummary[]> =>
+      (await request(env, tokens.viewer, 'GET', comments)).body.comments,
+    reply: (objectId: string, text: string) =>
+      request(env, tokens.commenter, 'POST', comments, { objectId, text }),
     undo: (role: Role, id: string) => request(env, tokens[role], 'POST', `${url}/${id}/undo`),
     async finish(id: string, status: AiJobStatus) {
       await eventually(async () => {
@@ -157,4 +168,32 @@ it('lets only editors use the AI, and only so often', async () => {
   expect(answers.filter((answer) => answer.status === 429)).toHaveLength(2);
   expect((await board.start('editor', diagram)).status).toBe(202);
   [board, other].forEach((each) => each.close());
+});
+
+it('leaves comments on a design, and undo removes only those', async () => {
+  const board = await setUp();
+  const { body: none } = await board.start('editor', { kind: 'critique' });
+  await board.finish(none.id, 'failed');
+
+  const [web, api] = ['Web app', 'API'].map((text) =>
+    createObject(board.tab.doc, { type: 'rect', text }),
+  );
+  await eventually(() => expect(board.tabs[1]!.objects()).toHaveLength(2));
+  const before = board.tabs.map((tab) => tab.commentNews);
+  const { body } = await board.start('editor', { kind: 'critique' });
+  await board.finish(body.id, 'done');
+
+  const comments = await board.comments();
+  expect(comments.map((comment) => comment.objectId).sort()).toEqual([web, api].sort());
+  expect(comments[0]).toMatchObject({ fromAi: true, author: { id: board.userId } });
+  expect((await board.jobs())[0]!.objectIds.sort()).toEqual([web, api].sort());
+  expect(board.tab.objects()).toHaveLength(2);
+  await eventually(() =>
+    board.tabs.forEach((tab, i) => expect(tab.commentNews).toBeGreaterThan(before[i]!)),
+  );
+
+  await board.reply(web!, 'Good point');
+  expect((await board.undo('owner', body.id)).status).toBe(204);
+  expect(await board.comments()).toMatchObject([{ text: 'Good point', fromAi: false }]);
+  board.close();
 });

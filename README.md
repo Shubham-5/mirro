@@ -31,7 +31,7 @@ These accounts are public, so do not put anything private on the demo board.
 | Offline     | Done   | Keep editing without a connection; edits merge when it returns                                                                                    |
 | History     | Done   | Automatic and named versions, preview, restore for everyone                                                                                       |
 | Comments    | Done   | Conversations on objects, `@mentions`, notifications, resolve                                                                                     |
-| AI          | Done   | Group notes into themes, text to diagram, summary with action items; shows progress, any editor can undo                                          |
+| AI          | Done   | Group notes into themes, text to diagram, summary with action items, design critique that leaves comments; shows progress, any editor can undo    |
 | Performance | Partly | Smooth panning with 2,000 objects. See [Known limits](#known-limits) for the free hosting                                                         |
 | Two servers | Done   | Realtime across several sync servers through Redis. Covered by integration tests; the live site runs one                                          |
 | Export      | Done   | The whole board as PNG, SVG or PDF. The PDF holds a picture, so its text cannot be selected                                                       |
@@ -142,6 +142,6 @@ I built this project with Claude Code, an AI coding assistant.
 
 - **What the AI did:** suggested the tech stack with reasons, wrote most of the code, tests and documentation, reviewed changes for bugs, and tested the live site.
 - **What I did:** set the requirements and priorities, questioned and approved the stack, set the folder structure and code style, chose the hosting, set up the deployment, and approved the commits.
-- **How it was checked:** type checks, linting, 67 unit and integration tests, 19 browser tests, and test runs against the live site.
+- **How it was checked:** type checks, linting, 70 unit and integration tests, 20 browser tests, and test runs against the live site.
 - **Example of a measured decision:** compressing all WebSocket messages made each cursor movement cost five times the CPU, so only large messages are compressed.
 - **AI inside the product:** the assistant on the board uses `openai/gpt-oss-120b` through Groq.

@@ -54,3 +54,26 @@ test('draw a diagram from text, and let another editor undo it', async ({ browse
   await activity.getByRole('button', { name: 'Undo' }).click();
   for (const page of [editor, owner]) await expect(objectsIn(page)).toHaveCount(0);
 });
+
+test('critique a design with comments, and undo it', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const session = await createSession(request);
+  const objects = api(request, session);
+  const from = await objects.create({ type: 'rect', x: 0, y: 0, text: 'Web app' });
+  const to = await objects.create({ type: 'rect', x: 400, y: 0, text: 'Single database' });
+  await objects.create({ type: 'connector', from, to, text: 'SQL with root password' });
+  const editor = await openBoard(browser, session.board_id, session.editor_token);
+  const viewer = await openBoard(browser, session.board_id, session.viewer_token);
+
+  await editor.getByRole('button', { name: 'AI assistant' }).click();
+  await editor.getByRole('button', { name: 'Critique my system design' }).click();
+  const badges = viewer.getByRole('button', { name: /^\d+ comments? on / });
+  await expect(badges).not.toHaveCount(0, { timeout: AI_TIMEOUT });
+  await badges.first().click();
+  await expect(viewer.getByRole('complementary').getByText('AI critique').first()).toBeVisible();
+
+  const activity = editor.getByRole('list', { name: 'AI activity' });
+  await activity.getByRole('button', { name: 'Undo' }).click();
+  await expect(badges).toHaveCount(0);
+  await expect(objectsIn(viewer)).toHaveCount(3);
+});

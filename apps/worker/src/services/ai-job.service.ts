@@ -1,5 +1,5 @@
-import type { AiJobStatus, AppliedChange } from '@mirro/contracts';
-import { findAiJob, updateAiJob, type Database } from '@mirro/db';
+import type { AiJobStatus } from '@mirro/contracts';
+import { findAiJob, insertAiComments, updateAiJob, type Database } from '@mirro/db';
 import { BoardEvent, publishBoardEvent, type SyncClient } from '@mirro/server-kit';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
@@ -15,7 +15,7 @@ export type JobDependencies = {
   log: Logger;
 };
 
-type Progress = { status: AiJobStatus; error?: string | null; changes?: AppliedChange[] };
+type Progress = { status: AiJobStatus; error?: string };
 
 const FINISHED: AiJobStatus[] = ['done', 'failed', 'undone'];
 
@@ -34,8 +34,15 @@ export async function runAiJob(deps: JobDependencies, jobId: string): Promise<vo
     const draw = await prepareJob(ai, objects, input);
     await report({ status: 'drawing' });
     const latest = await sync.listObjects(boardId);
-    const { applied } = await sync.applyChanges(boardId, draw(latest.objects));
-    await report({ status: 'done', error: null, changes: applied });
+    const { comments = [], ...changes } = draw(latest.objects);
+    const { applied } = await sync.applyChanges(boardId, changes);
+    // Together, so that there are never comments that nobody can undo.
+    await db.transaction(async (tx) => {
+      await insertAiComments(tx, job, comments);
+      await updateAiJob(tx, jobId, { status: 'done', error: null, changes: applied });
+    });
+    await announce(deps, BoardEvent.AiJobsChanged, boardId);
+    if (comments.length > 0) await announce(deps, BoardEvent.CommentsChanged, boardId);
   } catch (error) {
     log.error({ err: error, jobId, kind: input.kind }, 'AI job failed');
     const message = error instanceof JobError ? error.message : 'Something went wrong';
@@ -53,16 +60,24 @@ export async function failInterruptedJob(deps: JobDependencies, jobId: string): 
 }
 
 async function reportProgress(
-  { db, redis, log }: JobDependencies,
+  deps: JobDependencies,
   jobId: string,
   boardId: string,
   progress: Progress,
 ): Promise<void> {
-  await updateAiJob(db, jobId, progress);
+  await updateAiJob(deps.db, jobId, progress);
+  await announce(deps, BoardEvent.AiJobsChanged, boardId);
+}
+
+async function announce(
+  { redis, log }: JobDependencies,
+  event: BoardEvent,
+  boardId: string,
+): Promise<void> {
   try {
-    await publishBoardEvent(redis, BoardEvent.AiJobsChanged, boardId);
+    await publishBoardEvent(redis, event, boardId);
   } catch (error) {
     // Browsers see it on their next refresh. The job itself must not fail over this.
-    log.error({ err: error, jobId }, 'Could not announce progress');
+    log.error({ err: error, boardId, event }, 'Could not announce a change');
   }
 }

@@ -1,5 +1,6 @@
 import type { AiJobKind } from '@mirro/contracts';
 import type { ClusterQuestion } from '../jobs/cluster.job';
+import type { DesignQuestion } from '../jobs/critique.job';
 import type { AiModel } from './ai-model';
 
 /** Sample answers in the same shape as real ones, and clearly marked as samples. */
@@ -30,6 +31,13 @@ const ANSWERS: Record<AiJobKind, (data: never) => unknown> = {
     overview: 'Sample summary of the board.',
     keyPoints: ['First sample point', 'Second sample point'],
     actionItems: [{ task: 'Sample action', owner: 'Ann' }],
+  }),
+  critique: ({ parts }: DesignQuestion) => ({
+    comments: parts.slice(0, 2).map((part) => ({
+      target: part.id,
+      problem: `Sample problem with ${part.text}.`,
+      suggestion: 'Sample suggestion.',
+    })),
   }),
 };
 

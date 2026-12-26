@@ -1,3 +1,13 @@
+import { JobError } from '../errors/job-error';
+
+const LONGEST_BOARD = 400_000;
+
+export function checkLength(data: unknown): void {
+  if (JSON.stringify(data).length > LONGEST_BOARD) {
+    throw new JobError('This board has too much text for the AI');
+  }
+}
+
 /** The AI is asked to be brief, but its answer still has to fit when it is not. */
 export function clip(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;

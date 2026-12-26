@@ -10,7 +10,12 @@ export function CommentItem({ comment, people, onDelete }: CommentItemProps) {
   return (
     <li className="text-sm">
       <div className="flex items-baseline gap-2">
-        <span className="truncate font-semibold">{comment.author.name}</span>
+        <span
+          className="truncate font-semibold"
+          title={comment.fromAi ? `Asked for by ${comment.author.name}` : undefined}
+        >
+          {comment.fromAi ? 'AI critique' : comment.author.name}
+        </span>
         <time dateTime={comment.createdAt} className="flex-1 text-xs whitespace-nowrap text-muted">
           {new Date(comment.createdAt).toLocaleString([], {
             dateStyle: 'medium',

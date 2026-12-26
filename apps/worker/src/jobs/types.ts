@@ -1,8 +1,11 @@
 import type { AiJobInput, AiJobKind, BoardChanges, BoardObject } from '@mirro/contracts';
+import type { AiComment } from '@mirro/db';
 import type { AiModel } from '../ai/ai-model';
 
-/** Turns an answer into edits, given the board as it is by then. */
-export type Draw = (objects: BoardObject[]) => BoardChanges;
+export type JobResult = BoardChanges & { comments?: AiComment[] };
+
+/** Turns an answer into edits and comments, given the board as it is by then. */
+export type Draw = (objects: BoardObject[]) => JobResult;
 
 /**
  * Asks the AI about the board and returns how to draw the answer. Two steps, because people keep

@@ -1,5 +1,11 @@
 import type { AiJobInput } from '@mirro/contracts';
-import { insertAiJob, selectAiJobs, switchAiJobStatus, updateAiJob } from '@mirro/db';
+import {
+  insertAiJob,
+  removeAiComments,
+  selectAiJobs,
+  switchAiJobStatus,
+  updateAiJob,
+} from '@mirro/db';
 import { BoardEvent, HttpError, publishBoardEvent } from '@mirro/server-kit';
 import type { AppDependencies } from '../app';
 import { conflict } from '../errors/http-error';
@@ -32,9 +38,13 @@ export async function undoAiJob({ db, redis, sync }: Dependencies, boardId: stri
   if (!job) throw conflict('There is nothing to undo');
   try {
     await sync.undoChanges(boardId, job.changes ?? []);
+    await removeAiComments(db, id);
   } catch (error) {
     await switchAiJobStatus(db, boardId, id, 'undone', 'done');
     throw error;
   }
   await publishBoardEvent(redis, BoardEvent.AiJobsChanged, boardId);
+  if (job.input.kind === 'critique') {
+    await publishBoardEvent(redis, BoardEvent.CommentsChanged, boardId);
+  }
 }

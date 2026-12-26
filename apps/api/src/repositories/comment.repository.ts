@@ -19,13 +19,18 @@ export async function selectOpenComments(db: Database, boardId: string): Promise
       objectId: comments.objectId,
       text: comments.text,
       author: { id: users.id, name: users.name },
+      aiJobId: comments.aiJobId,
       createdAt: comments.createdAt,
     })
     .from(comments)
     .innerJoin(users, eq(users.id, comments.authorId))
     .where(and(eq(comments.boardId, boardId), isNull(comments.resolvedAt)))
     .orderBy(asc(comments.createdAt));
-  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+  return rows.map(({ aiJobId, createdAt, ...row }) => ({
+    ...row,
+    fromAi: aiJobId !== null,
+    createdAt: createdAt.toISOString(),
+  }));
 }
 
 const isOpenOn = (boardId: string, objectId: string) =>

@@ -6,13 +6,14 @@ export const KIND_TEXT: Record<AiJobKind, string> = {
   cluster: 'Group notes',
   diagram: 'Diagram',
   summary: 'Summary',
+  critique: 'Design critique',
 };
 
 export const STATUS_TEXT: Record<AiJobStatus, string> = {
   waiting: 'Waiting to start',
   reading: 'Reading the board',
   thinking: 'Thinking',
-  drawing: 'Drawing the result',
+  drawing: 'Adding the result',
   done: 'Done',
   failed: 'Failed',
   undone: 'Undone',

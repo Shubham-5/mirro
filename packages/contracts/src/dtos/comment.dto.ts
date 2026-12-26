@@ -20,6 +20,8 @@ export type CommentSummary = {
   id: string;
   objectId: string;
   text: string;
+  /** For a comment by the AI, the person who asked for it. */
   author: BoardPerson;
+  fromAi: boolean;
   createdAt: string;
 };

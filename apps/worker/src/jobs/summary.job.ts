@@ -5,10 +5,9 @@ import { z } from 'zod';
 import { JobError } from '../errors/job-error';
 import { FRAME_PADDING, GAP } from '../layout/constants';
 import { layoutGrid } from '../layout/grid';
-import { clip, UNTRUSTED_DATA_NOTE } from './text';
+import { checkLength, clip, UNTRUSTED_DATA_NOTE } from './text';
 import type { Job } from './types';
 
-const LONGEST_BOARD = 400_000;
 const TEXT_WIDTH = 588;
 const HEADING_HEIGHT = 50;
 /** Estimates for text at the board's normal size, on the safe side. */
@@ -36,9 +35,7 @@ ${UNTRUSTED_DATA_NOTE}`;
 export const summaryJob: Job<'summary'> = async (ai, objects, { near }) => {
   const data = describeBoard(objects);
   if (data.items.length === 0) throw new JobError('There is no text on this board to summarise');
-  if (JSON.stringify(data).length > LONGEST_BOARD) {
-    throw new JobError('This board has too much text to summarise');
-  }
+  checkLength(data);
   const summary = await ai.ask({
     kind: 'summary',
     instructions: INSTRUCTIONS,
