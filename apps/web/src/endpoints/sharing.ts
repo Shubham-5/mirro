@@ -1,4 +1,4 @@
-import type { BoardMember, Role, ShareLink } from '@mirro/contracts';
+import type { Member, Role, ShareLink } from '@mirro/contracts';
 import { apiCall } from '@/utils/apiCall';
 
 export const getShareLinks = (boardId: string) =>
@@ -14,7 +14,7 @@ export const acceptShareLink = (token: string) =>
   apiCall<{ boardId: string; role: Role }>('POST', `/share/${encodeURIComponent(token)}/accept`);
 
 export const getMembers = (boardId: string) =>
-  apiCall<{ members: BoardMember[] }>('GET', `/boards/${boardId}/members`);
+  apiCall<{ members: Member[] }>('GET', `/boards/${boardId}/members`);
 
 export const setMember = (boardId: string, email: string, role: Role) =>
   apiCall<void>('PUT', `/boards/${boardId}/members`, { email, role });

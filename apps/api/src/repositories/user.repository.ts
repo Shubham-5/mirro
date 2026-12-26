@@ -11,7 +11,7 @@ export async function insertUser(db: Pick<Database, 'insert'>, user: NewUser) {
   return row ?? null;
 }
 
-export async function findUserByEmail(db: Database, email: string) {
+export async function findUserByEmail(db: Pick<Database, 'select'>, email: string) {
   const [row] = await db.select().from(users).where(eq(users.email, email));
   return row ?? null;
 }

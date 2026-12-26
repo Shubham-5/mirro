@@ -1,19 +1,16 @@
 import type { Role } from '@mirro/contracts';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/Button';
-import { setMember } from '@/endpoints/sharing';
-import { INVITE_ROLES } from '../../constants';
-import type { InviteFormProps } from '../../types';
+import { INVITE_ROLES } from './constants';
+import type { InviteFormProps } from './types';
 
-export function InviteForm({ boardId, attempt }: InviteFormProps) {
-  function invite(event: FormEvent<HTMLFormElement>) {
+export function InviteForm({ onInvite }: InviteFormProps) {
+  async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    void attempt(async () => {
-      await setMember(boardId, String(data.get('email')), data.get('role') as Role);
-      form.reset();
-    });
+    const invited = await onInvite(String(data.get('email')), data.get('role') as Role);
+    if (invited) form.reset();
   }
 
   return (

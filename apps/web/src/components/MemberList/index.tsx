@@ -1,7 +1,6 @@
-import { removeMember } from '@/endpoints/sharing';
-import type { MemberListProps } from '../../types';
+import type { MemberListProps } from './types';
 
-export function MemberList({ boardId, members, attempt }: MemberListProps) {
+export function MemberList({ members, onRemove }: MemberListProps) {
   return (
     <ul className="mt-3 space-y-1 text-sm">
       {members.map((member) => (
@@ -11,8 +10,9 @@ export function MemberList({ boardId, members, attempt }: MemberListProps) {
             {member.role}
             <button
               type="button"
+              aria-label={`Remove ${member.name}`}
               className="hover:text-red-700"
-              onClick={() => attempt(() => removeMember(boardId, member.userId))}
+              onClick={() => onRemove(member.userId)}
             >
               Remove
             </button>

@@ -1,17 +1,16 @@
-import type { BoardMember, ShareLink } from '@mirro/contracts';
-import { X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Member, ShareLink } from '@mirro/contracts';
+import { useCallback, useEffect, useState } from 'react';
+import { Dialog } from '@/components/Dialog';
 import { ErrorText } from '@/components/ErrorText';
-import { getMembers, getShareLinks } from '@/endpoints/sharing';
-import { InviteForm } from './components/InviteForm';
-import { MemberList } from './components/MemberList';
+import { InviteForm } from '@/components/InviteForm';
+import { MemberList } from '@/components/MemberList';
+import { getMembers, getShareLinks, removeMember, setMember } from '@/endpoints/sharing';
 import { ShareLinks } from './components/ShareLinks';
 import type { Attempt, ShareBoardProps } from './types';
 
 export function ShareBoard({ boardId, onClose }: ShareBoardProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [links, setLinks] = useState<ShareLink[]>([]);
-  const [members, setMembers] = useState<BoardMember[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const attempt = useCallback<Attempt>(
@@ -25,37 +24,28 @@ export function ShareBoard({ boardId, onClose }: ShareBoardProps) {
         ]);
         setLinks(linkList.links);
         setMembers(memberList.members);
+        return true;
       } catch (problem) {
         setError((problem as Error).message);
+        return false;
       }
     },
     [boardId],
   );
 
   useEffect(() => {
-    dialog.current?.showModal();
     void attempt(async () => {});
   }, [attempt]);
 
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      aria-labelledby="share-title"
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg p-5 shadow-xl backdrop:bg-ink/30"
-    >
-      <div className="flex items-center justify-between">
-        <h2 id="share-title" className="text-lg font-bold">
-          Share board
-        </h2>
-        <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}>
-          <X size={18} aria-hidden />
-        </button>
-      </div>
+    <Dialog title="Share board" onClose={onClose}>
       <ErrorText>{error}</ErrorText>
-      <InviteForm boardId={boardId} attempt={attempt} />
-      <MemberList boardId={boardId} members={members} attempt={attempt} />
+      <InviteForm onInvite={(email, role) => attempt(() => setMember(boardId, email, role))} />
+      <MemberList
+        members={members}
+        onRemove={(userId) => attempt(() => removeMember(boardId, userId))}
+      />
       <ShareLinks boardId={boardId} links={links} attempt={attempt} />
-    </dialog>
+    </Dialog>
   );
 }

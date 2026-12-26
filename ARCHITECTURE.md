@@ -157,7 +157,9 @@ Comments are in tables, not in the live document. Someone who may only comment t
 
 ## Permissions
 
-There are four roles, each including the ones before it: viewer, commenter, editor, owner. A person can have a role through the workspace and through the board; the stronger one counts.
+There are four roles, each including the ones before it: viewer, commenter, editor, owner. A person can have a role through the workspace and through the board; the stronger one counts. A workspace role applies to every board in it, including boards made later.
+
+A workspace always keeps at least one owner. Changes to its members wait for each other by locking the workspace's row, so two owners cannot remove each other at the same moment.
 
 The rule is one function, `can(role, action)` in `packages/contracts/src/roles.ts`. The API, the sync server and the web client all use it. The client only hides buttons with it; the servers enforce it, including on every WebSocket edit. When a role changes, open connections are updated immediately.
 

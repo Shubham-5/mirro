@@ -25,7 +25,7 @@ These accounts are public, so do not put anything private on the demo board.
 
 | Area        | Status  | What works                                                                                                                                        |
 | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts    | Done    | Register, log in, workspaces, four roles per board, invitations by email address, share links with a role                                         |
+| Accounts    | Done    | Register, log in, workspaces with members, four roles, invitations to a workspace or a single board, share links with a role                      |
 | Canvas      | Done    | Sticky notes, rectangles, ellipses, text, connectors, frames; pan, zoom, select, move, resize, colour, duplicate; undo and redo of your own edits |
 | Realtime    | Done    | Live edits, cursors, names, and who is on the board                                                                                               |
 | Offline     | Done    | Keep editing without a connection; edits merge when it returns                                                                                    |
@@ -132,7 +132,7 @@ These come from the free hosting:
 
 And these from the app:
 
-- People are invited to single boards, not to a whole workspace.
+- Only people who already have an account can be invited. No email is sent.
 - An AI result can be undone but not redone. Ask again instead.
 - Notifications about other boards can take up to 30 seconds to appear.
 
@@ -142,6 +142,6 @@ I built this project with Claude Code, an AI coding assistant.
 
 - **What the AI did:** suggested the tech stack with reasons, wrote most of the code, tests and documentation, reviewed changes for bugs, and tested the live site.
 - **What I did:** set the requirements and priorities, questioned and approved the stack, set the folder structure and code style, chose the hosting, set up the deployment, and approved the commits.
-- **How it was checked:** type checks, linting, 64 unit and integration tests, 15 browser tests, and test runs against the live site.
+- **How it was checked:** type checks, linting, 67 unit and integration tests, 16 browser tests, and test runs against the live site.
 - **Example of a measured decision:** compressing all WebSocket messages made each cursor movement cost five times the CPU, so only large messages are compressed.
 - **AI inside the product:** the assistant on the board uses `openai/gpt-oss-120b` through Groq.

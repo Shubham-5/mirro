@@ -1,12 +1,8 @@
-import { can, type BoardSummary } from '@mirro/contracts';
+import type { BoardSummary } from '@mirro/contracts';
 import type { AppDependencies } from '../app';
-import { forbidden, notFound } from '../errors/http-error';
 import { insertBoard } from '../repositories/board.repository';
-import {
-  findWorkspaceRole,
-  insertWorkspace,
-  selectWorkspaces,
-} from '../repositories/workspace.repository';
+import { insertWorkspace, selectWorkspaces } from '../repositories/workspace.repository';
+import { requireWorkspaceRole } from './workspace-member.service';
 
 type Dependencies = Pick<AppDependencies, 'db'>;
 
@@ -23,8 +19,6 @@ export async function createBoard(
   title: string,
   userId: string,
 ): Promise<BoardSummary> {
-  const role = await findWorkspaceRole(db, workspaceId, userId);
-  if (!role) throw notFound('Workspace');
-  if (!can(role, 'board:edit')) throw forbidden();
+  const role = await requireWorkspaceRole(db, workspaceId, userId, 'board:edit');
   return { ...(await insertBoard(db, workspaceId, title)), role };
 }

@@ -1,4 +1,4 @@
-import type { BoardMember, BoardPerson, Role, ShareLink } from '@mirro/contracts';
+import type { Member, BoardPerson, Role, ShareLink } from '@mirro/contracts';
 import { schema, type Database } from '@mirro/db';
 import { and, asc, eq } from 'drizzle-orm';
 import { union } from 'drizzle-orm/pg-core';
@@ -37,7 +37,7 @@ export async function removeShareLink(db: Database, boardId: string, linkId: str
     .where(and(eq(shareLinks.id, linkId), eq(shareLinks.boardId, boardId)));
 }
 
-export async function selectBoardMembers(db: Database, boardId: string): Promise<BoardMember[]> {
+export async function selectBoardMembers(db: Database, boardId: string): Promise<Member[]> {
   return db
     .select({ userId: users.id, name: users.name, email: users.email, role: boardMembers.role })
     .from(boardMembers)

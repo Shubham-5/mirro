@@ -22,4 +22,5 @@ export type BoardSummary = {
   updatedAt: string;
 };
 export type ShareLink = { id: string; token: string; role: Role; createdAt: string };
-export type BoardMember = { userId: string; name: string; email: string; role: Role };
+/** Someone with a role on a board or in a workspace. */
+export type Member = { userId: string; name: string; email: string; role: Role };

@@ -1,19 +1,26 @@
 import { can } from '@mirro/contracts';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/Button';
 import type { BoardSectionProps } from './types';
 
-export function BoardSection({ title, boards, onCreate, onDelete }: BoardSectionProps) {
+export function BoardSection({ title, boards, onCreate, onManage, onDelete }: BoardSectionProps) {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>
-        {onCreate && (
-          <Button onClick={onCreate}>
-            <Plus size={16} aria-hidden /> New board
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {onManage && (
+            <Button variant="plain" onClick={onManage}>
+              <Users size={16} aria-hidden /> Members
+            </Button>
+          )}
+          {onCreate && (
+            <Button onClick={onCreate}>
+              <Plus size={16} aria-hidden /> New board
+            </Button>
+          )}
+        </div>
       </div>
       {boards.length === 0 ? (
         <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-muted">

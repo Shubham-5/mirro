@@ -1,4 +1,4 @@
-import { can, type BoardSummary } from '@mirro/contracts';
+import { can, type BoardSummary, type WorkspaceSummary } from '@mirro/contracts';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import * as boardEndpoints from '@/endpoints/boards';
 import * as workspaceEndpoints from '@/endpoints/workspaces';
+import { WorkspaceMembers } from '@/features/WorkspaceMembers';
 import { BoardSection } from './components/BoardSection';
 import { NEW_BOARD_TITLE } from './constants';
 import type { DashboardData } from './types';
@@ -14,6 +15,7 @@ export function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [managed, setManaged] = useState<WorkspaceSummary | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +75,7 @@ export function Dashboard() {
           title={workspace.name}
           boards={data.boards.filter((board) => board.workspaceId === workspace.id)}
           onCreate={can(workspace.role, 'board:edit') ? () => createBoard(workspace.id) : null}
+          onManage={can(workspace.role, 'board:manage') ? () => setManaged(workspace) : null}
           onDelete={deleteBoard}
         />
       ))}
@@ -81,6 +84,7 @@ export function Dashboard() {
           title="Shared with you"
           boards={shared}
           onCreate={null}
+          onManage={null}
           onDelete={deleteBoard}
         />
       )}
@@ -88,6 +92,16 @@ export function Dashboard() {
         <Button variant="plain" onClick={createWorkspace}>
           <Plus size={16} aria-hidden /> New workspace
         </Button>
+      )}
+      {managed && (
+        <WorkspaceMembers
+          workspace={managed}
+          onClose={() => {
+            setManaged(null);
+            // You may have changed your own role.
+            void load();
+          }}
+        />
       )}
     </div>
   );
