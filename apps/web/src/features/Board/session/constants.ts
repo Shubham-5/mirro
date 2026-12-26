@@ -1,6 +1,9 @@
 export const FIRST_RETRY_MS = 500;
 export const SLOWEST_RETRY_MS = 10_000;
 
+/** Well below the 10 seconds the sync server waits for the login token. */
+export const EARLY_SOCKET_LIMIT_MS = 5_000;
+
 /** Edits closer together than this become one undo step. */
 export const UNDO_GROUP_MS = 400;
 

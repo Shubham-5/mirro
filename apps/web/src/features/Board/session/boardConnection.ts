@@ -17,6 +17,7 @@ import type * as Y from 'yjs';
 import type { ConnectionStatus } from '../types';
 import { gunzip } from '../utils/gunzip';
 import { FIRST_RETRY_MS, SLOWEST_RETRY_MS } from './constants';
+import { takeSocket } from './earlySocket';
 
 export type BoardConnectionOptions = {
   /** For example wss://host/sync/<boardId> */
@@ -83,15 +84,17 @@ export class BoardConnection {
   }
 
   private connect(): void {
-    const socket = new WebSocket(this.options.url);
+    const socket = takeSocket(this.options.url);
     socket.binaryType = 'arraybuffer';
     this.socket = socket;
     this.options.onStatus?.('connecting');
 
-    socket.onopen = () =>
+    const authenticate = () =>
       this.send(MessageType.Authenticate, (encoder) =>
         encoding.writeVarString(encoder, this.options.token),
       );
+    if (socket.readyState === WebSocket.OPEN) authenticate();
+    else socket.onopen = authenticate;
     socket.onmessage = (event) => {
       this.expectHeartbeat();
       this.receive(new Uint8Array(event.data as ArrayBuffer));

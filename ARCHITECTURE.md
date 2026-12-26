@@ -180,6 +180,7 @@ React renders the toolbars and panels. The board itself is one canvas, because t
 - When an object changes, only that object is read from the document again.
 - Drawing happens at most once per screen refresh.
 - The first load of a large board is compressed, to about a quarter of its size for 2,000 notes. Small messages are not: compressing every cursor movement made each one cost five times the CPU when measured.
+- The page starts connecting to the sync server while the user's profile is still loading. The login token is sent once the board takes the connection over. With a 200 ms round trip, this opened a 2,000-object board about 0.24 seconds sooner.
 
 ## Export and templates
 

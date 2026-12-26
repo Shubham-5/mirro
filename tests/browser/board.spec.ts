@@ -58,6 +58,22 @@ test('the profile loads once, because loading it again would reopen the board', 
   expect(loads).toBe(1);
 });
 
+test('the board connects while the profile is still loading', async ({ browser, request }) => {
+  const session = await createSession(request);
+  const page = await (await browser.newContext()).newPage();
+  let sendProfile = () => {};
+  const connected = new Promise<void>((resolve) => (sendProfile = resolve));
+  await page.route('**/api/auth/me', async (route) => {
+    await connected;
+    await route.continue();
+  });
+  const connecting = page.waitForEvent('websocket', (socket) => socket.url().includes('/sync/'));
+  await page.goto(`/board/${session.board_id}?token=${session.editor_token}`);
+  await connecting;
+  sendProfile();
+  await expect(page.locator('main')).toHaveAttribute('data-loaded', 'true');
+});
+
 test('objects created over HTTP appear live', async ({ browser, request }) => {
   const session = await createSession(request);
   const page = await openBoard(browser, session.board_id, session.viewer_token);

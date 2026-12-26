@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getProfile } from '@/endpoints/auth';
 import { ApiError } from '@/utils/apiCall';
-import { clearToken, getToken, saveToken, takeTokenFromAddress } from '@/utils/token';
+import { clearToken, getToken, saveToken } from '@/utils/token';
 import { PROFILE_KEY } from './constants';
 import type { AuthState } from './types';
 
@@ -28,7 +28,6 @@ export const useAuth = create<AuthState>((set) => ({
 
 /** Loads the profile of whoever was logged in when the page opened. */
 async function restoreUser(): Promise<void> {
-  takeTokenFromAddress();
   if (!getToken()) return useAuth.setState({ status: 'signed-out' });
   try {
     const user = await getProfile();

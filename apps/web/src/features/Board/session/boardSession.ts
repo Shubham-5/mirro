@@ -14,6 +14,7 @@ import { undoAiJob } from '@/endpoints/aiJobs';
 import { BoardConnection } from './boardConnection';
 import { createBoardUi } from './boardStore';
 import { UNDO_GROUP_MS } from './constants';
+import { syncUrl } from './earlySocket';
 import { fitTo, toBoard } from '../utils/camera';
 import { unionOf } from '../utils/geometry';
 import type { Point } from '../types';
@@ -53,7 +54,7 @@ export class BoardSession {
       if (this.scene.size > 0) this.showContent();
     });
     this.connection = new BoardConnection({
-      url: `${window.location.origin.replace(/^http/, 'ws')}/sync/${boardId}`,
+      url: syncUrl(boardId),
       token,
       doc: this.doc,
       awareness: this.awareness,
