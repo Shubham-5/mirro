@@ -1,6 +1,10 @@
-import { boundsOf, unionOf, type Point, type Rect } from '@mirro/board-model';
 import type { BoardObject } from '@mirro/contracts';
-import { CLEARANCE, FRAME_GAP } from './constants';
+import { boundsOf, unionOf, type Point, type Rect } from './geometry';
+
+/** Between frames. Leaves room for the title above each one. */
+export const FRAME_GAP = 64;
+/** Kept free around something new. */
+const CLEARANCE = 48;
 
 /**
  * The top-left corner for something new of this size: centred on `near` when nothing is there,

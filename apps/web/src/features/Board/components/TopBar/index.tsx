@@ -1,5 +1,5 @@
 import { can } from '@mirro/contracts';
-import { History, Sparkles } from 'lucide-react';
+import { Download, History, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/Button';
@@ -7,6 +7,7 @@ import { Logo } from '@/components/Logo';
 import { Notifications } from '@/features/Notifications';
 import { ShareBoard } from '@/features/ShareBoard';
 import { useBoard, useBoardUi } from '../../hooks/useBoard';
+import { ExportBoard } from '../ExportBoard';
 import { VersionHistory } from '../VersionHistory';
 import { BoardTitle } from './components/BoardTitle';
 import { People } from './components/People';
@@ -19,6 +20,7 @@ export function TopBar({ boardId }: { boardId: string }) {
   const commentsVersion = useBoardUi((ui) => ui.commentsVersion);
   const [sharing, setSharing] = useState(false);
   const [showingHistory, setShowingHistory] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   return (
     <header className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3 *:pointer-events-auto">
@@ -59,6 +61,15 @@ export function TopBar({ boardId }: { boardId: string }) {
         >
           <History size={18} aria-hidden />
         </button>
+        <button
+          type="button"
+          aria-label="Export"
+          title="Export"
+          onClick={() => setExporting(true)}
+          className="rounded-md p-2 hover:bg-paper"
+        >
+          <Download size={18} aria-hidden />
+        </button>
         {can(role, 'board:manage') && <Button onClick={() => setSharing(true)}>Share</Button>}
       </div>
       {showingHistory && (
@@ -68,6 +79,7 @@ export function TopBar({ boardId }: { boardId: string }) {
           onClose={() => setShowingHistory(false)}
         />
       )}
+      {exporting && <ExportBoard onClose={() => setExporting(false)} />}
       {sharing && <ShareBoard boardId={boardId} onClose={() => setSharing(false)} />}
     </header>
   );

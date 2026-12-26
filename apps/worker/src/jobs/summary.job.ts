@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { boundsOf, centerOf, OBJECT_DEFAULTS, type Point } from '@mirro/board-model';
+import { boundsOf, centerOf, findFreeSpot, OBJECT_DEFAULTS, type Point } from '@mirro/board-model';
 import type { BoardChanges, BoardObject } from '@mirro/contracts';
 import { z } from 'zod';
 import { JobError } from '../errors/job-error';
 import { FRAME_PADDING, GAP } from '../layout/constants';
-import { findFreeSpot } from '../layout/free-spot';
 import { layoutGrid } from '../layout/grid';
 import { clip, UNTRUSTED_DATA_NOTE } from './text';
 import type { Job } from './types';

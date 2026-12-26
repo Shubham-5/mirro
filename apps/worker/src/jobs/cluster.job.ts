@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { boundsOf, centerOf, unionOf } from '@mirro/board-model';
+import { boundsOf, centerOf, findFreeSpot, FRAME_GAP, unionOf } from '@mirro/board-model';
 import type { BoardObject } from '@mirro/contracts';
 import { z } from 'zod';
 import { JobError } from '../errors/job-error';
-import { FRAME_GAP, FRAME_PADDING, GAP } from '../layout/constants';
-import { findFreeSpot } from '../layout/free-spot';
+import { FRAME_PADDING, GAP } from '../layout/constants';
 import { layoutGrid, layoutRows } from '../layout/grid';
 import { clip, UNTRUSTED_DATA_NOTE } from './text';
 import type { Job } from './types';

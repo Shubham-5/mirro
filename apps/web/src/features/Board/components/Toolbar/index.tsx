@@ -1,6 +1,8 @@
 import { can } from '@mirro/contracts';
-import { Redo2, Undo2 } from 'lucide-react';
+import { LayoutTemplate, Redo2, Undo2 } from 'lucide-react';
+import { useState } from 'react';
 import { useBoard, useBoardUi } from '../../hooks/useBoard';
+import { Templates } from '../Templates';
 import { TOOLS, VIEW_TOOLS } from './constants';
 
 export function Toolbar() {
@@ -9,6 +11,7 @@ export function Toolbar() {
   const canUndo = useBoardUi((ui) => ui.canUndo || ui.aiUndoId !== null);
   const canRedo = useBoardUi((ui) => ui.canRedo);
   const editable = useBoardUi((ui) => can(ui.role, 'board:edit'));
+  const [choosing, setChoosing] = useState(false);
   const tools = editable ? TOOLS : VIEW_TOOLS;
 
   return (
@@ -32,6 +35,15 @@ export function Toolbar() {
       ))}
       {editable && (
         <>
+          <button
+            type="button"
+            aria-label="Templates"
+            title="Templates"
+            onClick={() => setChoosing(true)}
+            className="rounded-md p-2.5 hover:bg-paper"
+          >
+            <LayoutTemplate size={19} aria-hidden />
+          </button>
           <span className="mx-1 w-px shrink-0 bg-line" aria-hidden />
           <button
             type="button"
@@ -55,6 +67,7 @@ export function Toolbar() {
           </button>
         </>
       )}
+      {choosing && <Templates onClose={() => setChoosing(false)} />}
     </div>
   );
 }

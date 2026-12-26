@@ -174,6 +174,15 @@ React renders the toolbars and panels. The board itself is one canvas, because t
 - Drawing happens at most once per screen refresh.
 - The first load of a large board is compressed, to about a quarter of its size for 2,000 notes. Small messages are not: compressing every cursor movement made each one cost five times the CPU when measured.
 
+## Export and templates
+
+Both run in the browser, so they cost the server nothing.
+
+- **PNG** uses the same drawing code as the screen, on a larger hidden canvas. Very large boards get a smaller scale, because browsers limit the size of a canvas.
+- **SVG** is written as real shapes and text. It shares the text and arrow positions with the canvas, so both look the same. User text is escaped, so a note containing markup cannot run a script.
+- **PDF** is one page filled by a JPEG of the board, written without a library. The price is that its text cannot be selected.
+- **Templates** are lists of objects, added as one ordinary edit. Everyone sees them at once, and one undo removes them.
+
 ## Choices and trade-offs
 
 | Choice                                    | Why                                                                                             | What it costs                                                                                      |

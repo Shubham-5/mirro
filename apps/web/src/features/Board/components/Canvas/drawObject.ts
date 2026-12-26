@@ -1,16 +1,8 @@
 import type { BoardObject } from '@mirro/contracts';
 import type { Rect, Segment } from '../../types';
 import { boundsOf, connectorSegment } from '../../utils/geometry';
-import {
-  FONT_FAMILY,
-  INK,
-  LINE_HEIGHT,
-  OUTLINE,
-  PAPER,
-  SMALLEST_READABLE_PX,
-  TEXT_PADDING,
-} from './constants';
-import { layoutText } from './textLayout';
+import { FONT_FAMILY, INK, OUTLINE, PAPER, SMALLEST_READABLE_PX } from './constants';
+import { arrowShape, placeText } from './placement';
 
 type Context = CanvasRenderingContext2D;
 type Find = (id: string) => BoardObject | undefined;
@@ -55,24 +47,19 @@ export function drawObject(context: Context, object: BoardObject, find: Find, zo
   }
 }
 
-export function drawArrow(context: Context, { start, end }: Segment, color: string): void {
-  const angle = Math.atan2(end.y - start.y, end.x - start.x);
-  const headLength = 11;
+export function drawArrow(context: Context, segment: Segment, color: string): void {
+  const { start, end } = segment;
+  const { neck, head } = arrowShape(segment);
   context.strokeStyle = color;
   context.fillStyle = color;
   context.lineWidth = 2;
   context.beginPath();
   context.moveTo(start.x, start.y);
-  context.lineTo(end.x - Math.cos(angle) * headLength, end.y - Math.sin(angle) * headLength);
+  context.lineTo(neck.x, neck.y);
   context.stroke();
   context.beginPath();
   context.moveTo(end.x, end.y);
-  for (const side of [-0.45, 0.45]) {
-    context.lineTo(
-      end.x - Math.cos(angle + side) * headLength,
-      end.y - Math.sin(angle + side) * headLength,
-    );
-  }
+  for (const { x, y } of head) context.lineTo(x, y);
   context.fill();
 }
 
@@ -86,20 +73,14 @@ function paintShape(context: Context, color: string): void {
 
 function drawText(context: Context, object: BoardObject, bounds: Rect, zoom: number): void {
   if (!object.text) return;
-  const { fontSize, lines } = layoutText(object);
+  const { fontSize, color, align, lines } = placeText(object, bounds);
   if (fontSize * zoom < SMALLEST_READABLE_PX) return;
 
-  const isPlainText = object.type === 'text';
-  const lineHeight = fontSize * LINE_HEIGHT;
   context.font = `${fontSize}px ${FONT_FAMILY}`;
-  context.fillStyle = isPlainText ? object.color : INK;
+  context.fillStyle = color;
   context.textBaseline = 'middle';
-  context.textAlign = isPlainText ? 'left' : 'center';
-  const x = isPlainText ? bounds.x + TEXT_PADDING : bounds.x + bounds.w / 2;
-  const top = isPlainText
-    ? bounds.y + TEXT_PADDING
-    : bounds.y + (bounds.h - lines.length * lineHeight) / 2;
-  lines.forEach((line, i) => context.fillText(line, x, top + (i + 0.5) * lineHeight));
+  context.textAlign = align;
+  for (const { text, x, y } of lines) context.fillText(text, x, y);
 }
 
 function drawFrame(context: Context, object: BoardObject, bounds: Rect, zoom: number): void {

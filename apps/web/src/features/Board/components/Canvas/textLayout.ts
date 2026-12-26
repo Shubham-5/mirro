@@ -30,6 +30,11 @@ function computeLayout({ type, text, w, h }: BoardObject): TextLayout {
   return { ...layout, lines: layout.lines.slice(0, visible) };
 }
 
+export function textWidth(text: string, font: string): number {
+  measure.font = font;
+  return measure.measureText(text).width;
+}
+
 function wrap(text: string, width: number, fontSize: number): string[] {
   measure.font = `${fontSize}px ${FONT_FAMILY}`;
   const fits = (line: string) => measure.measureText(line).width <= width;

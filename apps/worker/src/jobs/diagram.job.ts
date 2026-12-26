@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import dagre from '@dagrejs/dagre';
-import { OBJECT_DEFAULTS, type Point } from '@mirro/board-model';
+import { findFreeSpot, OBJECT_DEFAULTS, type Point } from '@mirro/board-model';
 import type { BoardChanges, BoardObject } from '@mirro/contracts';
 import { z } from 'zod';
 import { JobError } from '../errors/job-error';
 import { FRAME_PADDING } from '../layout/constants';
-import { findFreeSpot } from '../layout/free-spot';
 import { clip, UNTRUSTED_DATA_NOTE } from './text';
 import type { Job } from './types';
 
